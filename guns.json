@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30T11:21:46+08:00",
+  "updatedAt": "2026-12-07T11:22:26+08:00",
   "source": "g.aitags.cn",
   "guns": [
     {
@@ -12,7 +12,7 @@
       "desc": "急停腰射",
       "price": "39W",
       "date": "2026-11-17",
-      "copies": 56,
+      "copies": 79,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-270.webp"
     },
     {
@@ -25,7 +25,7 @@
       "desc": "急停腰射",
       "price": "29W",
       "date": "2026-11-05",
-      "copies": 314,
+      "copies": 400,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-75.webp"
     },
     {
@@ -38,7 +38,7 @@
       "desc": "急停腰射",
       "price": "34W",
       "date": "2026-11-01",
-      "copies": 179,
+      "copies": 211,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-70.webp"
     },
     {
@@ -51,7 +51,7 @@
       "desc": "棱镜二倍",
       "price": "35W",
       "date": "2026-10-31",
-      "copies": 1526,
+      "copies": 1884,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-45.webp"
     },
     {
@@ -64,7 +64,7 @@
       "desc": "",
       "price": "32W",
       "date": "2026-10-31",
-      "copies": 539,
+      "copies": 675,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-44.webp"
     },
     {
@@ -77,7 +77,7 @@
       "desc": "高配",
       "price": "52W",
       "date": "2026-07-17",
-      "copies": 42136,
+      "copies": 42330,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-73.webp"
     },
     {
@@ -90,7 +90,7 @@
       "desc": "",
       "price": "26W",
       "date": "2026-07-17",
-      "copies": 40693,
+      "copies": 40892,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-4.webp"
     },
     {
@@ -103,7 +103,7 @@
       "desc": "低配",
       "price": "18W",
       "date": "2026-07-17",
-      "copies": 32730,
+      "copies": 32802,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-3.webp"
     },
     {
@@ -116,7 +116,7 @@
       "desc": "满改·45发",
       "price": "45W",
       "date": "2026-07-17",
-      "copies": 30521,
+      "copies": 30730,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-9.webp"
     },
     {
@@ -129,7 +129,7 @@
       "desc": "",
       "price": "43W",
       "date": "2026-08-13",
-      "copies": 1623,
+      "copies": 1683,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-263.webp"
     },
     {
@@ -142,7 +142,7 @@
       "desc": "腰射AK·消音",
       "price": "22W",
       "date": "2026-07-17",
-      "copies": 48335,
+      "copies": 48664,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-197.webp"
     },
     {
@@ -155,7 +155,7 @@
       "desc": "性价比",
       "price": "27W",
       "date": "2026-07-17",
-      "copies": 15531,
+      "copies": 15666,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-199.webp"
     },
     {
@@ -168,7 +168,7 @@
       "desc": "",
       "price": "25W",
       "date": "2026-09-26",
-      "copies": 859,
+      "copies": 935,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-237.webp"
     },
     {
@@ -181,7 +181,7 @@
       "desc": "中配",
       "price": "25W",
       "date": "2026-07-17",
-      "copies": 31125,
+      "copies": 31338,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-239.webp"
     },
     {
@@ -194,7 +194,7 @@
       "desc": "低配",
       "price": "15W",
       "date": "2026-07-17",
-      "copies": 28711,
+      "copies": 28890,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-235.webp"
     },
     {
@@ -207,7 +207,7 @@
       "desc": "高倍消音",
       "price": "31W",
       "date": "2026-10-26",
-      "copies": 825,
+      "copies": 1059,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-65.webp"
     },
     {
@@ -220,7 +220,7 @@
       "desc": "低倍消音",
       "price": "27W",
       "date": "2026-10-26",
-      "copies": 334,
+      "copies": 393,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-63.webp"
     },
     {
@@ -233,7 +233,7 @@
       "desc": "集成3倍镜",
       "price": "21W",
       "date": "2026-07-17",
-      "copies": 54467,
+      "copies": 54797,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-62.webp"
     },
     {
@@ -246,7 +246,7 @@
       "desc": "100腰射",
       "price": "9W",
       "date": "2026-07-17",
-      "copies": 44546,
+      "copies": 44673,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-137.webp"
     },
     {
@@ -259,7 +259,7 @@
       "desc": "",
       "price": "11W",
       "date": "2026-07-17",
-      "copies": 3644,
+      "copies": 3656,
       "image": null
     },
     {
@@ -272,7 +272,7 @@
       "desc": "静步快",
       "price": "12W",
       "date": "2026-07-17",
-      "copies": 2696,
+      "copies": 2732,
       "image": null
     },
     {
@@ -285,7 +285,7 @@
       "desc": "满腰射·60发",
       "price": "46W",
       "date": "2026-11-17",
-      "copies": 82,
+      "copies": 118,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-253.webp"
     },
     {
@@ -298,7 +298,7 @@
       "desc": "满腰射·60发",
       "price": "51W",
       "date": "2026-11-17",
-      "copies": 38,
+      "copies": 61,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-266.webp"
     },
     {
@@ -311,7 +311,7 @@
       "desc": "高腰射 均衡",
       "price": "33W",
       "date": "2026-07-17",
-      "copies": 21753,
+      "copies": 21876,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-172.webp"
     },
     {
@@ -324,7 +324,7 @@
       "desc": "",
       "price": "26W",
       "date": "2026-09-03",
-      "copies": 438,
+      "copies": 457,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-50.webp"
     },
     {
@@ -337,7 +337,7 @@
       "desc": "低配",
       "price": "16W",
       "date": "2026-07-17",
-      "copies": 18790,
+      "copies": 18890,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-143.webp"
     },
     {
@@ -350,7 +350,7 @@
       "desc": "增高架+红外",
       "price": "28W",
       "date": "2026-07-17",
-      "copies": 11018,
+      "copies": 11122,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-145.webp"
     },
     {
@@ -363,7 +363,7 @@
       "desc": "",
       "price": "11W",
       "date": "2026-08-26",
-      "copies": 597,
+      "copies": 631,
       "image": "https://playerhub.df.qq.com/playerhub/60004/260316/d583758c-93a7-4fd5-a1cf-529a0b932a59.png"
     },
     {
@@ -376,7 +376,7 @@
       "desc": "卡战备必备",
       "price": "6W",
       "date": "2026-07-17",
-      "copies": 20311,
+      "copies": 20357,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-46.webp"
     },
     {
@@ -389,7 +389,7 @@
       "desc": "低倍镜",
       "price": "9W",
       "date": "2026-07-17",
-      "copies": 11781,
+      "copies": 11835,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-156.webp"
     },
     {
@@ -402,7 +402,7 @@
       "desc": "低配",
       "price": "21W",
       "date": "2026-07-17",
-      "copies": 25839,
+      "copies": 25919,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-150.webp"
     },
     {
@@ -415,7 +415,7 @@
       "desc": "84腰射 40发",
       "price": "32W",
       "date": "2026-07-17",
-      "copies": 21915,
+      "copies": 22001,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-152.webp"
     },
     {
@@ -428,7 +428,7 @@
       "desc": "长剑 40发",
       "price": "37W",
       "date": "2026-07-17",
-      "copies": 13672,
+      "copies": 13723,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-153.webp"
     },
     {
@@ -441,7 +441,7 @@
       "desc": "棱镜二倍",
       "price": "58W",
       "date": "2026-11-17",
-      "copies": 116,
+      "copies": 158,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-269.webp"
     },
     {
@@ -454,7 +454,7 @@
       "desc": "林树同款·双发套件",
       "price": "61W",
       "date": "2026-11-06",
-      "copies": 1515,
+      "copies": 1775,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-109.webp"
     },
     {
@@ -467,11 +467,24 @@
       "desc": "3/7倍镜",
       "price": "52W",
       "date": "2026-07-17",
-      "copies": 60737,
+      "copies": 61011,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-106.webp"
     },
     {
       "id": "awm-1",
+      "name": "AWM 狙击步枪",
+      "category": "sniper",
+      "source": "https://g.aitags.cn/weapons/awm",
+      "code": "6L5JGC00B4TT3N7B3U1I8",
+      "mode": "烽火地带",
+      "desc": "长枪管·六倍镜",
+      "price": "115W",
+      "date": "2026-12-05",
+      "copies": 11,
+      "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-101.webp"
+    },
+    {
+      "id": "awm-2",
       "name": "AWM 狙击步枪",
       "category": "sniper",
       "source": "https://g.aitags.cn/weapons/awm",
@@ -480,34 +493,21 @@
       "desc": "高操控六倍",
       "price": "87W",
       "date": "2026-10-25",
-      "copies": 777,
+      "copies": 930,
       "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-265.webp"
-    },
-    {
-      "id": "awm-2",
-      "name": "AWM 狙击步枪",
-      "category": "sniper",
-      "source": "https://g.aitags.cn/weapons/awm",
-      "code": "6G940L008OPOB8QKQ72I8",
-      "mode": "烽火地带",
-      "desc": "3/7倍镜",
-      "price": "108W",
-      "date": "2026-07-17",
-      "copies": 29962,
-      "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-98.webp"
     },
     {
       "id": "awm-3",
       "name": "AWM 狙击步枪",
       "category": "sniper",
       "source": "https://g.aitags.cn/weapons/awm",
-      "code": "6G1IC4S0B47DBPRUAR75R",
-      "mode": "全面战场",
-      "desc": "6/12 弹道计算",
-      "price": "",
+      "code": "6G940L008OPOB8QKQ72I8",
+      "mode": "烽火地带",
+      "desc": "长枪管·3/7倍镜",
+      "price": "107W",
       "date": "2026-07-17",
-      "copies": 10688,
-      "image": null
+      "copies": 30110,
+      "image": "https://g.aitags.cn/wp-content/uploads/2025/07/image-98.webp"
     }
   ]
 }
