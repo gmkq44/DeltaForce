@@ -7,9 +7,9 @@
 ## 文件
 | 文件 | 打印次数 | 尺寸 |
 |---|---|---|
-| `xi_front_back_x2.stl` | 打 2 次（前、后各一片） | 94 × 100 × 7 mm |
-| `xi_side_x2_plate.stl` | 打 1 次（一盘出两片侧板） | 93.5 × 100 × 7 mm |
-| `xi_side_x1.stl` | 备用：单片侧板 | 45.3 × 100 × 7 mm |
+| `xi_front_back.stl` | 打 2 次（前、后各一片） | 94 × 100 × 7 mm |
+| `xi_sides_2pcs.stl` | 打 1 次（一盘出两片侧板） | 93.5 × 100 × 7 mm |
+| `xi_side_single.stl` | 备用：单片侧板 | 45.3 × 100 × 7 mm |
 | `xi_assembly_preview.stl` | 不用打印，只是看组装效果 | |
 
 总共打印 3 次。

@@ -96,7 +96,7 @@ if __name__ == "__main__":
     for n, m in (("front", p), ("side", sd)):
         print(n, "watertight", m.is_watertight, "bounds", m.bounds.round(2).tolist())
     print("pin y", [round(y, 1) for y in ys])
-    p.export(f"{out}/xi_front_back_x2.stl"); sd.export(f"{out}/xi_side_x1.stl")
+    p.export(f"{out}/xi_front_back.stl"); sd.export(f"{out}/xi_side_single.stl")
     s2 = sd.copy(); s2.apply_translation([D + 3, 0, 0])
-    trimesh.util.concatenate([sd, s2]).export(f"{out}/xi_side_x2_plate.stl")
+    trimesh.util.concatenate([sd, s2]).export(f"{out}/xi_sides_2pcs.stl")
     assembly(p, sd).export(f"{out}/xi_assembly_preview.stl")
