@@ -16,7 +16,7 @@
 // ===========================================================================
 
 /* [Part] */
-part = "preview"; // [front_left, front_right, body_left, body_right, preview, body_world, front_world, glass_world]
+part = "preview"; // [front_left, front_right, body_left, body_right, pegs:Printed pegs and dowels, preview, body_world, front_world, glass_world]
 
 /* [Board: check these] */
 board   = [120.0, 70.2];
@@ -39,6 +39,10 @@ R      = 10;    // back edge radius
 wall   = 2;
 front_depth = 6;   // the front panel is the first 6 mm (face + rim)
 chamfer = 1;
+
+/* [Printed pegs: replace the M3 screws, fit the holes already in the case] */
+// tip that presses into the 2.5 mm pilot holes. The plate has 3 sizes to test
+peg_tips  = [2.5, 2.6, 2.7];
 
 $fn = 64;
 
@@ -146,7 +150,39 @@ module front_half(left) {
 }
 module print_front(left) translate([0, 0, 0]) mirror([0, 0, 1]) to_local() front_half(left);   // face on the bed
 
+// ---- printed pegs (replace the M3 screws) -------------------------------------
+// stepped pin lying on its side with a small flat, for strength and bed grip
+// segs: list of [diameter, length] from the head end
+module pin(segs, flat = 0.3) {
+    r0 = segs[0][0] / 2;
+    translate([0, 0, r0 - flat]) rotate([0, 90, 0]) intersection() {
+        for (i = [0 : len(segs) - 1]) {
+            z = i == 0 ? 0 : sum_len(segs, i);
+            last = i == len(segs) - 1;
+            translate([0, 0, z]) cylinder(d = segs[i][0], h = segs[i][1] - (last ? 0.5 : 0) + 0.01);
+            if (last) translate([0, 0, z + segs[i][1] - 0.5]) cylinder(d1 = segs[i][0], d2 = segs[i][0] - 0.8, h = 0.5);
+        }
+        // flat for the bed, cut at the smallest radius
+        translate([-(min_d(segs)/2 - flat), -20, -1]) cube([40, 40, 60]);
+    }
+}
+function sum_len(s, n) = n == 0 ? 0 : s[n-1][1] + sum_len(s, n - 1);
+function min_d(s) = min([ for (x = s) x[0] ]);
+
+// board peg: head (under the front panel) | 3.0 through the 3.2 board hole | tip into bracket
+module board_peg(tip) pin([[6, 1.5], [3.0, 1.6], [tip, 7]]);
+// seam peg: head sits in the 6.2 recess | 3.2 through the left pad | tip into the right pad
+module seam_peg(tip)  pin([[5.8, 4.5], [3.2, 5], [tip, 8]]);
+
+module pegs_plate() {
+    for (k = [0 : len(peg_tips) - 1]) translate([k*24, 0, 0]) {
+        for (i = [0 : 3]) translate([0, i*8, 0]) board_peg(peg_tips[k]);   // 4 per size
+        for (i = [0 : 1]) translate([0, 34 + i*8, 0]) seam_peg(peg_tips[k]); // 2 per size
+    }
+}
+
 if      (part == "none") {}
+else if (part == "pegs") pegs_plate();
 else if (part == "front_left")  print_front(true);
 else if (part == "front_right") print_front(false);
 else if (part == "body_left")   translate([0, 0, W/2]) rotate([-90, 0, 0]) intersection() { body(); translate([-50, 0, -50]) cube([300, 300, 300]); }

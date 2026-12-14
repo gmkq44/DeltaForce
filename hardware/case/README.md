@@ -23,8 +23,15 @@ Use PLA, 0.2 mm layers, 3 walls and 15 % infill.
 - Double-sided foam tape for the front, plus superglue for the seams
 - 4 × 10 mm rubber feet (optional). There are recesses for them underneath.
 
+### No metal screws? Print the pegs instead
+`stl/jc4827w543_pegs.stl` replaces all 6 M3 screws. The pegs fit the holes already in the printed case.
+- **Board pegs (4):** push one through each corner hole of the board and into a bracket. The head sits hidden under the front panel.
+- **Seam pegs (2):** push one into each seam pad from the left half, with the head going into the recess.
+- The plate has 3 tip sizes (2.5, 2.6 and 2.7 mm). Test which one fits your holes snugly, then use that size.
+- Print them in PLA or PETG at 100 % infill, lying flat as in the file. A dab of superglue makes them permanent.
+
 ### Assembly
-1. Glue the two body halves together and add the 2 screws inside.
+1. Glue the two body halves together and add the 2 screws (or seam pegs) inside.
 2. Glue the two front halves together (the dovetails line them up).
 3. Put the board in from the front and screw it to the 4 brackets.
 4. Put tape on the two pads behind the front panel and press it on.
