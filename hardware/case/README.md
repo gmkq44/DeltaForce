@@ -38,7 +38,9 @@ Use PLA, 0.2 mm layers, 3 walls and 15 % infill.
 
 ### Measure first
 The 120 × 70.2 mm board size is from the seller spec. The other positions were measured from photos.
-Check `hole_in`, `panel_h` (PCB front to glass front), `panel` and `usb_y`, and adjust them if needed.
+Check `hole_in`, `panel` and `usb_y`, and adjust them if needed.
+
+**Touch screen thickness:** the body was printed for a 4.0 mm screen (PCB front to glass front). The touch version is thicker, so set `touch_extra` to *(measured − 4.0)*. Only the front pieces need reprinting. The default is 1.5, for a 5.5 mm screen.
 
 ---
 

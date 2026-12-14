@@ -21,7 +21,10 @@ part = "preview"; // [front_left, front_right, body_left, body_right, pegs:Print
 /* [Board: check these] */
 board   = [120.0, 70.2];
 pcb_t   = 1.6;
-panel_h = 4.0;            // PCB front -> glass front
+panel_h = 4.0;            // the body was printed for this (do not change)
+// Extra thickness of the touch screen. Measured "PCB front -> touch glass front" minus 4.0.
+// Only the front panel changes; the printed body stays the same.
+touch_extra = 1.5;
 panel   = [105.5, 67.2];  // glass outline
 active  = [95.04, 53.86]; // visible area
 hole_in = [3.2, 3.7];     // hole centres from the left/right and top/bottom edges
@@ -86,7 +89,7 @@ module inner() {
 module front_zone() to_world() translate([-200, -200, -front_depth]) cube([400, 400, 400]);
 
 // ---- front panel ------------------------------------------------------------
-module front() {
+module front_base() {
     difference() {
         union() {
             intersection() { difference() { outer(); inner(); } front_zone(); }
@@ -100,6 +103,21 @@ module front() {
             translate([-active[0]/2 - 0.5, -active[1]/2 - 0.5, -wall - 1]) cube([active[0] + 1, active[1] + 1, wall + 0.4]);
             translate([-active[0]/2 - 1.1, -active[1]/2 - 1.1, -0.01]) cube([active[0] + 2.2, active[1] + 2.2, 0.02]);
         }
+    }
+}
+
+// front panel moved forward by touch_extra, with the rim and pads made longer to match
+module front() {
+    d = touch_extra;
+    to_world() translate([0, 0, d]) to_local() front_base();
+    if (d > 0) to_world() {
+        translate([-W/2, -H/2, -front_depth]) difference() {
+            cube([W, H, d + 0.01]);
+            translate([wall, wall, -1]) cube([W - 2*wall, H - 2*wall, d + 2]);
+        }
+        for (sx = [-1, 1])
+            translate([bc[0] + sx*(panel[0]/2 + (board[0] - panel[0])/4) - 2.5, bc[1] - 10, pcb_front + 0.2])
+                cube([5, 20, d + 0.02]);
     }
 }
 
@@ -140,7 +158,7 @@ module body() {
 // ---- splitting & print orientation -----------------------------------------
 dt = [5, 3.5, 6];   // dovetail length, neck, end
 module dovetails(c) to_world() for (y = [1, -1])
-    translate([0, bc[1] + y*(active[1]/2 + 0.5 + (H/2 - active[1]/2 - 0.5)/2), -wall - 0.01])
+    translate([0, bc[1] + y*(active[1]/2 + 0.5 + (H/2 - active[1]/2 - 0.5)/2), -wall - 0.01 + touch_extra])
         linear_extrude(wall + 0.02) polygon([[-0.01, -dt[1]/2 - c], [dt[0] + c, -dt[2]/2 - c], [dt[0] + c, dt[2]/2 + c], [-0.01, dt[1]/2 + c]]);
 module left_zone()  to_world() translate([-300, -300, -300]) cube([300, 600, 600]);
 module right_zone() to_world() translate([0, -300, -300]) cube([300, 600, 600]);
@@ -149,7 +167,7 @@ module front_half(left) {
     if (left) union() { intersection() { front(); left_zone(); } dovetails(0); }
     else difference() { intersection() { front(); right_zone(); } dovetails(0.15); }
 }
-module print_front(left) translate([0, 0, 0]) mirror([0, 0, 1]) to_local() front_half(left);   // face on the bed
+module print_front(left) translate([0, 0, touch_extra]) mirror([0, 0, 1]) to_local() front_half(left);   // face on the bed
 
 // ---- printed pegs (replace the M3 screws) -------------------------------------
 // stepped pin lying on its side with a small flat, for strength and bed grip
@@ -191,9 +209,9 @@ else if (part == "body_left")   translate([0, 0, W/2]) rotate([-90, 0, 0]) inter
 else if (part == "body_right")  translate([0, 0, W/2]) rotate([90, 0, 0])  intersection() { body(); translate([-50, -300, -50]) cube([300, 300, 300]); }
 else if (part == "body_world")  body();
 else if (part == "front_world") front();
-else if (part == "glass_world") to_world() translate([bc[0] - panel[0]/2, bc[1] - panel[1]/2, pcb_front]) cube([panel[0], panel[1], panel_h - 0.02]);
+else if (part == "glass_world") to_world() translate([bc[0] - panel[0]/2, bc[1] - panel[1]/2, pcb_front]) cube([panel[0], panel[1], panel_h + touch_extra - 0.02]);
 else {
     color("WhiteSmoke") body();
     color([0.12, 0.12, 0.13]) front();
-    to_world() color([0.03, 0.05, 0.09]) translate([bc[0] - panel[0]/2, bc[1] - panel[1]/2, pcb_front]) cube([panel[0], panel[1], panel_h - 0.02]);
+    to_world() color([0.03, 0.05, 0.09]) translate([bc[0] - panel[0]/2, bc[1] - panel[1]/2, pcb_front]) cube([panel[0], panel[1], panel_h + touch_extra - 0.02]);
 }
