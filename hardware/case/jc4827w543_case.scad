@@ -154,16 +154,15 @@ module print_front(left) translate([0, 0, 0]) mirror([0, 0, 1]) to_local() front
 // stepped pin lying on its side with a small flat, for strength and bed grip
 // segs: list of [diameter, length] from the head end
 module pin(segs, flat = 0.3) {
-    r0 = segs[0][0] / 2;
-    translate([0, 0, r0 - flat]) rotate([0, 90, 0]) intersection() {
-        for (i = [0 : len(segs) - 1]) {
-            z = i == 0 ? 0 : sum_len(segs, i);
+    a = min_d(segs)/2 - flat;          // flat cut this far below the axis
+    translate([0, 0, a]) intersection() {
+        rotate([0, 90, 0]) for (i = [0 : len(segs) - 1]) {   // pin axis along +X
+            z = sum_len(segs, i);
             last = i == len(segs) - 1;
             translate([0, 0, z]) cylinder(d = segs[i][0], h = segs[i][1] - (last ? 0.5 : 0) + 0.01);
             if (last) translate([0, 0, z + segs[i][1] - 0.5]) cylinder(d1 = segs[i][0], d2 = segs[i][0] - 0.8, h = 0.5);
         }
-        // flat for the bed, cut at the smallest radius
-        translate([-(min_d(segs)/2 - flat), -20, -1]) cube([40, 40, 60]);
+        translate([-1, -20, -a]) cube([60, 40, 40]);   // keep everything above the flat
     }
 }
 function sum_len(s, n) = n == 0 ? 0 : s[n-1][1] + sum_len(s, n - 1);
