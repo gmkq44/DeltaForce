@@ -43,6 +43,7 @@ chamfer = 1;
 /* [Printed pegs: replace the M3 screws, fit the holes already in the case] */
 // tip that presses into the 2.5 mm pilot holes. The plate has 3 sizes to test
 peg_tips  = [2.5, 2.6, 2.7];
+single_tip = 2.6;   // tip size for the single-peg files
 
 $fn = 64;
 
@@ -182,6 +183,8 @@ module pegs_plate() {
 
 if      (part == "none") {}
 else if (part == "pegs") pegs_plate();
+else if (part == "board_peg") board_peg(single_tip);
+else if (part == "seam_peg")  seam_peg(single_tip);
 else if (part == "front_left")  print_front(true);
 else if (part == "front_right") print_front(false);
 else if (part == "body_left")   translate([0, 0, W/2]) rotate([-90, 0, 0]) intersection() { body(); translate([-50, 0, -50]) cube([300, 300, 300]); }
