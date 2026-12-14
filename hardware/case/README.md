@@ -1,4 +1,47 @@
-# ESP32-S3 second-screen case (3D printable)
+# ESP32-S3 second-screen cases (3D printable)
+
+## Guition JC4827W543 (4.3" ESP32-S3), desktop-PC style ⭐
+`jc4827w543_case.scad`: a wedge-shaped body that sits on the desk like a small all-in-one computer.
+The screen sits in the front, tilted back 15°, with two push buttons in the "chin" under it.
+
+![desktop case](img/jc4827w543_desktop.png)
+![rear](img/jc4827w543_back.png)
+
+**Size:** about 128 W × 70 D × 91 H mm.
+**Split for the Entina Tina2S:** its bed is 100 × 105 mm, so each part is printed in two halves:
+
+| STL | Size on the bed | How to print |
+|---|---|---|
+| `stl/jc4827w543_body_left.stl` / `_body_right.stl` | 68.5 × 91 mm, 64 mm tall | Outer side face down. No supports needed. Turn on a brim. |
+| `stl/jc4827w543_bezel_left.stl` / `_bezel_right.stl` | 69 × 78 mm, 6 mm tall | Front face down. No supports needed. |
+
+Use PLA, 0.2 mm layers, 3 walls and 15 % infill.
+
+### Parts
+- 4 × M3×16 countersunk self-tapping screws: front bezel → board corner holes → brackets in the body
+- 2 × M3×10 screws to join the body halves (through the two seam pads)
+- 2 × 7 mm mini panel push buttons (PBS-110 type), wired to the board's expansion connectors (JST 1.25)
+- Superglue (CA) for the seams. The bezel halves also lock together with dovetails.
+
+### Assembly
+1. Glue the body halves along the seam and screw the two seam pads together.
+2. Glue the bezel halves (the dovetails line them up).
+3. Fit the buttons in the chin and plug in their wires. A flat LiPo can sit inside the body if you want one.
+4. Lay the board face-down in the bezel, set the body over it, and fit the 4 screws from the front.
+
+**Openings:**
+- Left side: USB-C, and a slot for the 4-pin power wires
+- Top: a hole for poking the battery button, plus vents
+- MicroSD and BOOT/RESET are only reachable with the bezel off. You flash the board over USB, so that's normally fine.
+
+### Measure first
+Hole and connector positions were measured from the seller's photos, and only the 120 × 70.2 mm board size comes from the spec.
+Check these with calipers before printing: `hole_in`, `panel_h` (PCB front to glass front), `usb_y`, `pwr_y` and `sw_x`.
+The body shape can be changed with `tilt`, `chin`, `top_depth` and `foot_depth`.
+
+---
+
+## Other boards
 
 A two-part case (a base and a lid held by 4 screws) for an ESP32-S3 phone second screen with two push buttons.
 It's built in OpenSCAD and every size is a setting, so you can fit it to your own parts.
