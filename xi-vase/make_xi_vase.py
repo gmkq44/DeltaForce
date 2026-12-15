@@ -36,17 +36,32 @@ _top = np.concatenate([[0], np.cumsum(ROW_H)]) * uh
 D = len(SIDE[0]) * cw                # 侧板外宽
 
 # 斜接/销钉/底槽参数
+R_IN, R_OUT, CH = 1.0, 1.5, 0.8     # 内凹圆角、外凸圆角、正面倒角 (mm)
 PIN_D, PIN_DEPTH = 2.1, 4.0          # 1.75mm 耗材当销钉，孔径 2.1
 PIN_Z = 1.9                          # 销孔中心离内侧面高度
 
 def row_y(r):  # 行 r 的 y 范围（y=0 为花瓶底）
     return H - _top[r + 1], H - _top[r]
 
+def ext(p, z0, z1):
+    gs = getattr(p, "geoms", [p])
+    ms = [trimesh.creation.extrude_polygon(g, z1 - z0) for g in gs if g.area > 0.01]
+    m = trimesh.util.concatenate(ms); m.apply_translation([0, 0, z0]); return m
+
 def panel(bm, W):
     cells = [sbox(c * cw, row_y(r)[0], (c + 1) * cw, row_y(r)[1])
              for r, line in enumerate(bm) for c, ch in enumerate(line) if ch == "#"]
-    poly = unary_union(cells).buffer(0.01).buffer(-0.01)
-    m = trimesh.creation.extrude_polygon(poly, T)          # z=0 内侧(贴床), z=T 外侧
+    poly = unary_union(cells).buffer(0.01, join_style=2).buffer(-0.01, join_style=2)
+    # 圆角：内凹角 R_IN、外凸角 R_OUT（槽口两头也会变圆），像照片那样柔和
+    poly = poly.buffer(R_IN).buffer(-R_IN).buffer(-R_OUT).buffer(R_OUT)
+    # 正面（z=T）边缘倒角：按 0.2mm 层高做成台阶；转角斜接处不倒角，保持接缝严密
+    keep = sbox(-1, -1, CH + 0.5, H + 1).union(sbox(W - CH - 0.5, -1, W + 1, H + 1))
+    n = int(round(CH / 0.2))
+    slabs = [ext(poly, 0, T - CH)]
+    for k in range(n):
+        p = poly.buffer(-0.2 * (k + 1)).union(poly.intersection(keep))
+        slabs.append(ext(p, T - CH + 0.2 * k, T - CH + 0.2 * (k + 1)))
+    m = trimesh.boolean.union(slabs, engine="manifold")   # z=0 内侧(贴床), z=T 外侧
     cut = []
     # 45° 斜接：去掉 x+z<T（左）和 (W-x)+z<T（右）
     for s in (0, 1):

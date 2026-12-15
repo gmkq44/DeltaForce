@@ -1,6 +1,6 @@
 # 囍 花瓶 STL（Entina TINA2S，打印范围 100×105×100 mm）
 
-![preview](preview_flat.png)
+![preview](preview_v3.png)
 
 成品外形：94 × 45 × 100 mm（宽 × 深 × 高），底部空心。前后两面是「囍」，左右两面各是一个「喜」。
 
