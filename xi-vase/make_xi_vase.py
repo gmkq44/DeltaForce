@@ -3,7 +3,7 @@
 四角为 45° 斜接，接缝只在转角棱线上；连接用藏在斜面里的 1.75mm 耗材销钉。
 """
 import numpy as np, trimesh
-from shapely.geometry import box as sbox, Point
+from shapely.geometry import box as sbox
 from shapely.ops import unary_union
 
 W, H, T = 94.0, 100.0, 7.0          # 侧板外宽、高、厚 (mm)
@@ -37,7 +37,6 @@ D = len(SIDE[0]) * cw                # 侧板外宽
 
 # 斜接/销钉/底槽参数
 PIN_D, PIN_DEPTH = 2.1, 4.0          # 1.75mm 耗材当销钉，孔径 2.1
-EAR_R, EAR_T, EAR_CLIP = 5.0, 0.4, 2.0   # 防翘圆片半径/厚度/超出上下边的上限
 PIN_Z = 1.9                          # 销孔中心离内侧面高度
 
 def row_y(r):  # 行 r 的 y 范围（y=0 为花瓶底）
@@ -79,21 +78,6 @@ def panel(bm, W):
             cyl.apply_translation(c + d * (L / 2 - 1))
             cut.append(cyl)
     m = m.difference(trimesh.boolean.union(cut, engine="manifold"), engine="manifold")
-    # 防翘「老鼠耳朵」：贴床面外角各放一片 0.4mm 薄圆片，打完掰掉（在花瓶内侧，看不到）
-    foot = poly.intersection(sbox(T, 0, W - T, H))
-    ears = []
-    for g in getattr(foot, "geoms", [foot]):
-        pts = list(g.exterior.coords)[:-1]
-        for i, (x, y) in enumerate(pts):
-            convex = g.intersection(Point(x, y).buffer(0.5)).area < 0.3 * np.pi * 0.25
-            onedge = min(abs(x - T), abs(x - (W - T)), abs(y), abs(y - H)) < 1e-6
-            if convex and onedge:
-                ears.append(Point(x, y).buffer(EAR_R, 32))
-    if ears:
-        e = unary_union(ears).intersection(sbox(-1, -EAR_CLIP, W + 1, H + EAR_CLIP))
-        m = trimesh.boolean.union([m, trimesh.creation.extrude_polygon(e, EAR_T) if e.geom_type == "Polygon"
-                                   else trimesh.util.concatenate([trimesh.creation.extrude_polygon(q, EAR_T) for q in e.geoms])],
-                                  engine="manifold")
     return m, ys
 
 def assembly(front, side):
