@@ -25,6 +25,13 @@ A_ROWS = [
  ("#############", 3),   # 下口 下
 ]
 JOIN_ROWS = {1, 9}                    # 两个喜之间相连的行
+import sys
+VARIANT = sys.argv[1] if len(sys.argv) > 1 else "std"   # std / wide / bold / wide_bold
+if "bold" in VARIANT:
+    # 粗笔画版：细缝变得更细（0.6 单位），槽口变短，笔画相对更粗
+    A_ROWS = [(p, 0.6 if h == 1 else h) for p, h in A_ROWS]
+    A_ROWS[6] = (".###.....###.", 0.6)
+    A_ROWS[12] = ("###.......###", 0.6)
 A = [p for p, h in A_ROWS]
 ROW_H = [h for p, h in A_ROWS]
 BITMAP = [a + ("#" if r in JOIN_ROWS else ".") + a for r, a in enumerate(A)]
@@ -33,7 +40,10 @@ SIDE = A
 NC, NR = len(BITMAP[0]), len(BITMAP)
 cw, uh = W / NC, H / sum(ROW_H)
 _top = np.concatenate([[0], np.cumsum(ROW_H)]) * uh
-D = len(SIDE[0]) * cw                # 侧板外宽
+FRONT_COLW = [cw] * NC
+# 加宽侧面版：只把第 3、9 列（横笔画和槽口所在）拉宽，竖笔画粗细不变
+SIDE_COLW = [cw * (4.0 if ("wide" in VARIANT and c in (3, 9)) else 1.0) for c in range(len(SIDE[0]))]
+D = sum(SIDE_COLW)                   # 侧板外宽
 
 # 斜接/销钉/底槽参数
 R_IN, R_OUT, CH = 1.0, 1.5, 0.8     # 内凹圆角、外凸圆角、正面倒角 (mm)
@@ -48,8 +58,9 @@ def ext(p, z0, z1):
     ms = [trimesh.creation.extrude_polygon(g, z1 - z0) for g in gs if g.area > 0.01]
     m = trimesh.util.concatenate(ms); m.apply_translation([0, 0, z0]); return m
 
-def panel(bm, W):
-    cells = [sbox(c * cw, row_y(r)[0], (c + 1) * cw, row_y(r)[1])
+def panel(bm, colw):
+    W = sum(colw); xs = np.concatenate([[0], np.cumsum(colw)])
+    cells = [sbox(xs[c], row_y(r)[0], xs[c + 1], row_y(r)[1])
              for r, line in enumerate(bm) for c, ch in enumerate(line) if ch == "#"]
     poly = unary_union(cells).buffer(0.01, join_style=2).buffer(-0.01, join_style=2)
     # 圆角：内凹角 R_IN、外凸角 R_OUT（槽口两头也会变圆），像照片那样柔和
@@ -107,11 +118,14 @@ def assembly(front, side):
 if __name__ == "__main__":
     import os
     out = os.path.dirname(os.path.abspath(__file__))
-    p, ys = panel(BITMAP, W); sd, _ = panel(SIDE, D)
+    if VARIANT != "std":
+        out = os.path.join(out, "variants", VARIANT); os.makedirs(out, exist_ok=True)
+    p, ys = panel(BITMAP, FRONT_COLW); sd, _ = panel(SIDE, SIDE_COLW)
     for n, m in (("front", p), ("side", sd)):
         print(n, "watertight", m.is_watertight, "bounds", m.bounds.round(2).tolist())
     print("pin y", [round(y, 1) for y in ys])
     p.export(f"{out}/xi_front_back.stl"); sd.export(f"{out}/xi_side_single.stl")
-    s2 = sd.copy(); s2.apply_translation([D + 3, 0, 0])
-    trimesh.util.concatenate([sd, s2]).export(f"{out}/xi_sides_2pcs.stl")
+    if 2 * D + 3 <= 98:                # 两片侧板放得下一盘才输出
+        s2 = sd.copy(); s2.apply_translation([D + 3, 0, 0])
+        trimesh.util.concatenate([sd, s2]).export(f"{out}/xi_sides_2pcs.stl")
     assembly(p, sd).export(f"{out}/xi_assembly_preview.stl")
