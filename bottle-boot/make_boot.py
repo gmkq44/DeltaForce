@@ -47,13 +47,68 @@ def wrapped_text(Ro):
     v2 = np.c_[r * np.sin(th), -r * np.cos(th), TEXT_Z + y]   # 贴在朝 -Y 的一面
     return trimesh.Trimesh(v2, f, process=True)
 
-out = os.path.dirname(os.path.abspath(__file__))
-for old in ("bottle_boot_77mm_snug.stl", "bottle_boot_78mm_exact.stl"):
-    if os.path.exists(os.path.join(out, old)): os.remove(os.path.join(out, old))
-for name, d in (("bottle_boot_77mm_snug_name.stl", 77.0), ("bottle_boot_78mm_exact_name.stl", 78.0)):
-    b, Ro = boot(d)
-    t = wrapped_text(Ro)
-    m = trimesh.boolean.union([b, t], engine="manifold")
-    print(name, m.is_watertight, m.is_winding_consistent, m.extents.round(1), len(m.faces),
-          os.path.getsize(os.path.join(out, name)) // 1024 if os.path.exists(os.path.join(out, name)) else "")
-    m.export(os.path.join(out, name))
+
+LABEL_HALF = np.radians(30)           # 名字所在区域（正面 ±30°）不放花纹
+
+def in_label(th):
+    return abs((th + np.pi) % (2 * np.pi) - np.pi) < LABEL_HALF
+
+def place(m, th, r, z):
+    """把沿 +Y 方向（径向）建好的零件，转到角度 th（0 = 正面 -Y）、半径 r、高度 z。"""
+    m = m.copy(); m.apply_translation([0, r, z])
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.pi + th, [0, 0, 1]))
+    return m
+
+def ribs(Ro, n=44, z0=4.0, z1=26.0, rr=1.1):
+    out = []
+    for k in range(n):
+        th = 2 * np.pi * k / n
+        if in_label(th): continue
+        c = trimesh.creation.capsule(height=z1 - z0 - 2 * rr, radius=rr, count=[12, 12])
+        c.apply_translation([0, 0, (z0 + z1) / 2])
+        out.append(place(c, th, Ro - 0.3, 0))
+    return out
+
+def hex_holes(Ro, R=3.6, rows=(12.5, 19.5)):
+    out, pitch = [], np.sqrt(3) * R + 1.6           # 孔与孔之间留 1.6mm 筋
+    n = int(2 * np.pi * Ro / pitch)
+    for i, z in enumerate(rows):
+        for k in range(n):
+            th = 2 * np.pi * (k + 0.5 * i) / n
+            if in_label(th): continue
+            ang = np.radians(90 + 60 * np.arange(6))           # 尖角朝上，打印不悬空
+            hx = trimesh.creation.extrude_polygon(Polygon(np.c_[R * np.cos(ang), R * np.sin(ang)]), 12)
+            hx.apply_translation([0, 0, -6])
+            hx.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))  # 六角形竖起来，沿径向穿透
+            out.append(place(hx, th, Ro, z))
+    return out
+
+def wave_cuts(Ro, n=6, depth=3.5, R=16.0):
+    out = []
+    for k in range(n):
+        th = 2 * np.pi * (k + 0.5) / n                 # 正面中间是波峰
+        c = trimesh.creation.cylinder(radius=R, height=14, sections=64)
+        c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+        out.append(place(c, th, Ro - 3, H + R - depth))
+    return out
+
+def build(inner_d, style):
+    b, Ro = boot(inner_d)
+    add, cut = [wrapped_text(Ro)], []
+    if style in ("ribs", "wave"): add += ribs(Ro, z1=(22.0 if style == "wave" else 26.0))
+    if style == "hex": cut += hex_holes(Ro)
+    if style == "wave": cut += wave_cuts(Ro)
+    m = trimesh.boolean.union([b] + add, engine="manifold")
+    if cut: m = trimesh.boolean.difference([m, trimesh.boolean.union(cut, engine="manifold")], engine="manifold")
+    return m
+
+if __name__ == "__main__":
+    import sys
+    out = os.path.dirname(os.path.abspath(__file__))
+    styles = sys.argv[1:] or ["plain"]
+    for style in styles:
+        for tag, d in (("77mm_snug", 77.0), ("78mm_exact", 78.0)):
+            m = build(d, style)
+            name = f"bottle_boot_{style}_{tag}.stl" if style != "plain" else f"bottle_boot_77mm_snug_name.stl".replace("77mm_snug", tag)
+            m.export(os.path.join(out, name))
+            print(name, m.is_watertight, m.is_winding_consistent, m.extents.round(1), len(m.faces), os.path.getsize(os.path.join(out, name)) // 1024, "KB")
