@@ -65,13 +65,14 @@ def panel(bm, colw):
              for r, line in enumerate(bm) for c, ch in enumerate(line) if ch == "#"]
     poly = unary_union(cells).buffer(0.01, join_style=2).buffer(-0.01, join_style=2)
     # 圆角：内凹角 R_IN、外凸角 R_OUT（槽口两头也会变圆），像照片那样柔和
-    poly = poly.buffer(R_IN).buffer(-R_IN).buffer(-R_OUT).buffer(R_OUT)
+    q = dict(quad_segs=4)            # 圆角分段少一点，文件小、切片软件好读
+    poly = poly.buffer(R_IN, **q).buffer(-R_IN, join_style=2).buffer(-R_OUT, join_style=2).buffer(R_OUT, **q).simplify(0.02)
     # 正面（z=T）边缘倒角：按 0.2mm 层高做成台阶；转角斜接处不倒角，保持接缝严密
     keep = sbox(-1, -1, CH + 0.5, H + 1).union(sbox(W - CH - 0.5, -1, W + 1, H + 1))
     n = int(round(CH / 0.2))
     slabs = [ext(poly, 0, T - CH)]
     for k in range(n):
-        p = poly.buffer(-0.2 * (k + 1)).union(poly.intersection(keep))
+        p = poly.buffer(-0.2 * (k + 1), join_style=2).union(poly.intersection(keep)).simplify(0.02)
         slabs.append(ext(p, T - CH + 0.2 * k, T - CH + 0.2 * (k + 1)))
     m = trimesh.boolean.union(slabs, engine="manifold")   # z=0 内侧(贴床), z=T 外侧
     cut = []
