@@ -92,6 +92,14 @@ def wave_cuts(Ro, n=6, depth=3.5, R=16.0):
         out.append(place(c, th, Ro - 3, H + R - depth))
     return out
 
+def clean(m, tol=0.05):
+    """用 manifold 的 simplify 合并极短的边（布尔运算留下的细碎三角形），避免切片软件报错。"""
+    import manifold3d as mf
+    man = mf.Manifold(mf.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
+    man = man.simplify(tol)
+    out = man.to_mesh()
+    return trimesh.Trimesh(np.asarray(out.vert_properties)[:, :3], np.asarray(out.tri_verts), process=True)
+
 def build(inner_d, style):
     b, Ro = boot(inner_d)
     add, cut = [wrapped_text(Ro)], []
@@ -100,7 +108,7 @@ def build(inner_d, style):
     if style == "wave": cut += wave_cuts(Ro)
     m = trimesh.boolean.union([b] + add, engine="manifold")
     if cut: m = trimesh.boolean.difference([m, trimesh.boolean.union(cut, engine="manifold")], engine="manifold")
-    return m
+    return clean(m)
 
 if __name__ == "__main__":
     import sys
@@ -111,4 +119,4 @@ if __name__ == "__main__":
             m = build(d, style)
             name = f"bottle_boot_{style}_{tag}.stl" if style != "plain" else f"bottle_boot_77mm_snug_name.stl".replace("77mm_snug", tag)
             m.export(os.path.join(out, name))
-            print(name, m.is_watertight, m.is_winding_consistent, m.extents.round(1), len(m.faces), os.path.getsize(os.path.join(out, name)) // 1024, "KB")
+            print(name, m.is_watertight, m.is_winding_consistent, "minedge", round(m.edges_unique_length.min(), 4), "tiny", int((m.area_faces < 1e-4).sum()), m.extents.round(1), len(m.faces), os.path.getsize(os.path.join(out, name)) // 1024, "KB")
