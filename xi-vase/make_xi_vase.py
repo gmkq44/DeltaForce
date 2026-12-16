@@ -117,6 +117,35 @@ def assembly(front, side):
         parts.append(q)
     return trimesh.util.concatenate(parts)
 
+INITIALS = "JYQ"                     # 新人名字简写，放在中间那条长横上
+TEXT_CAP, TEXT_DEPTH = 9.0, 0.8      # 字高、凸出/凹进深度 (mm)
+
+def initials_poly(text=INITIALS):
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+    from shapely.geometry import Polygon
+    from shapely import affinity
+    tp = TextPath((0, 0), text, size=10, prop=FontProperties(fname="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+    shape = None
+    for ring in tp.to_polygons():
+        if len(ring) < 3: continue
+        p = Polygon(ring).buffer(0)
+        shape = p if shape is None else shape.symmetric_difference(p)
+    x0, y0, x1, y1 = shape.bounds
+    k = TEXT_CAP / (y1 - y0)
+    shape = affinity.scale(affinity.translate(shape, -(x0 + x1) / 2, -(y0 + y1) / 2), k, k, origin=(0, 0))
+    yb0, yb1 = row_y(9)                                  # 中间长横（两个喜相连）
+    return affinity.translate(shape, W / 2, (yb0 + yb1) / 2).simplify(0.03)
+
+def front_with_initials(p, mode):
+    poly = initials_poly()
+    gs = getattr(poly, "geoms", [poly])
+    if mode == "raised":
+        t = trimesh.util.concatenate([ext(g, T - 0.2, T + TEXT_DEPTH) for g in gs])
+        return trimesh.boolean.union([p, t], engine="manifold")
+    t = trimesh.util.concatenate([ext(g, T - TEXT_DEPTH, T + 1) for g in gs])
+    return trimesh.boolean.difference([p, t], engine="manifold")
+
 if __name__ == "__main__":
     import os
     out = os.path.dirname(os.path.abspath(__file__))
@@ -131,3 +160,12 @@ if __name__ == "__main__":
         s2 = sd.copy(); s2.apply_translation([D + 3, 0, 0])
         trimesh.util.concatenate([sd, s2]).export(f"{out}/xi_sides_2pcs.stl")
     assembly(p, sd).export(f"{out}/xi_assembly_preview.stl")
+    if VARIANT == DEFAULT:
+        for mode, tag in (("raised", "raised_凸字"), ("engraved", "engraved_凹字")):
+            pm = front_with_initials(p, mode)
+            fn = f"{out}/xi_front_{INITIALS}_{mode}.stl"
+            pm.export(fn)
+            print(fn, pm.is_watertight, pm.is_winding_consistent, pm.extents.round(2), os.path.getsize(fn) // 1024, "KB",
+                  "minedge", round(pm.edges_unique_length.min(), 4))
+            if mode == "raised":
+                assembly(pm, sd).export(f"{out}/xi_assembly_{INITIALS}_preview.stl")
