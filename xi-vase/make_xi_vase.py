@@ -26,7 +26,8 @@ A_ROWS = [
 ]
 JOIN_ROWS = {1, 9}                    # 两个喜之间相连的行
 import sys
-VARIANT = sys.argv[1] if len(sys.argv) > 1 else "std"   # std / wide / bold / wide_bold
+DEFAULT = "wide"                      # 正式版本：侧面加宽
+VARIANT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT   # std / wide / bold / wide_bold
 if "bold" in VARIANT:
     # 粗笔画版：细缝变得更细（0.6 单位），槽口变短，笔画相对更粗
     A_ROWS = [(p, 0.6 if h == 1 else h) for p, h in A_ROWS]
@@ -118,7 +119,7 @@ def assembly(front, side):
 if __name__ == "__main__":
     import os
     out = os.path.dirname(os.path.abspath(__file__))
-    if VARIANT != "std":
+    if VARIANT != DEFAULT:
         out = os.path.join(out, "variants", VARIANT); os.makedirs(out, exist_ok=True)
     p, ys = panel(BITMAP, FRONT_COLW); sd, _ = panel(SIDE, SIDE_COLW)
     for n, m in (("front", p), ("side", sd)):
