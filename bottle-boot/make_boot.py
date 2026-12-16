@@ -64,7 +64,7 @@ def ribs(Ro, n=44, z0=4.0, z1=26.0, rr=1.1):
     for k in range(n):
         th = 2 * np.pi * k / n
         if in_label(th): continue
-        c = trimesh.creation.capsule(height=z1 - z0 - 2 * rr, radius=rr, count=[12, 12])
+        c = trimesh.creation.capsule(height=z1 - z0 - 2 * rr, radius=rr, count=[6, 6])
         c.apply_translation([0, 0, (z0 + z1) / 2])
         out.append(place(c, th, Ro - 0.3, 0))
     return out
