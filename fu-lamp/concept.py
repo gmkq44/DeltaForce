@@ -8,7 +8,7 @@ from matplotlib.font_manager import FontProperties
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT = os.path.join(HERE, "MaShanZheng-Regular.ttf")
+FONT = os.path.join(HERE, "fonts", "MaShanZheng-Regular.ttf")
 LABEL = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 
 def fu_poly():
