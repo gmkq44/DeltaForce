@@ -1,0 +1,20 @@
+<html><body style="margin:0"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search);const lit=q.get('lit')==='1';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(900,900);r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=lit?0.9:1.0;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(lit?0x2a2522:0xe8e3db);
+const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=lit?0.25:1.0;
+const dl=new THREE.DirectionalLight(0xffffff,lit?0.3:2.2);dl.position.set(-150,250,400);dl.castShadow=true;Object.assign(dl.shadow.camera,{left:-200,right:200,top:200,bottom:-200,near:1,far:1500});dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-0.0008;sc.add(dl);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:lit?0x3a332e:0xe8e3db,roughness:1}));wall.position.z=-0.5;wall.receiveShadow=true;sc.add(wall);
+const gl=await new GLTFLoader().loadAsync('puffy.glb');
+gl.scene.traverse(o=>{if(!o.isMesh)return;if(o.name.includes('wall'))o.geometry=o.geometry.toNonIndexed();o.geometry.computeVertexNormals();o.castShadow=true;o.receiveShadow=true;
+ if(o.name.includes('letter')) o.material=lit?new THREE.MeshStandardMaterial({color:0xfff4e0,emissive:0xffd9a0,emissiveIntensity:1.6,roughness:0.5})
+   :new THREE.MeshPhysicalMaterial({color:0xf7f5f0,roughness:0.35,clearcoat:0.6,clearcoatRoughness:0.2});
+ else o.material=new THREE.MeshStandardMaterial({color:0xd9a441,metalness:1,roughness:0.28});});
+sc.add(gl.scene);
+if(lit){const pl=new THREE.PointLight(0xffc27a,9000,0,1.6);pl.position.set(0,0,60);sc.add(pl);
+ const halo=new THREE.Mesh(new THREE.CircleGeometry(190,64),new THREE.MeshBasicMaterial({color:0xff9a40,transparent:true,opacity:0.18}));halo.position.z=-0.3;sc.add(halo);}
+const cam=new THREE.PerspectiveCamera(28,1,1,5000);const c=(q.get('c')||'40,-90,470').split(',').map(Number);cam.position.set(...c);cam.lookAt(0,0,10);
+r.render(sc,cam);window.done=1;
+</script></body></html>
