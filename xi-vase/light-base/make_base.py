@@ -1,7 +1,7 @@
-"""双喜花瓶 · 发光底座 v2（花瓶套进底座）
+"""双喜花瓶 · 发光底座 v3（底座凸起插进花瓶里面）
 - 外套：TPU，正着打（开口朝上），只有四面墙，没有悬空，好打
-- 花瓶底部插进外套上面 8 mm，坐在柔光板上
-- 柔光板：白色 TPU 或白色 PLA，平放打印，从上面放进去，搁在外套内壁的台阶上
+- 顶盖 = 柔光板 + 凸起的插头（一个 8 mm 高的方框），插进花瓶底部里面；平放打印，没有悬空
+- 顶盖放在外套内壁的台阶上，和外套顶面齐平
 - 底板：PLA，装 18650、电路板、灯丝卡座，从下面卡进外套
 坐标：x 左右，y 前后（+y 背面），z 向上
 """
@@ -12,19 +12,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VASE_X, VASE_Y = 94.0, 66.15             # 花瓶外形
 CLR = 0.4                                 # 每边间隙
 WALL = 2.5
-SOCKET = 8.0                              # 花瓶插进去的深度
+PLUG_H, PLUG_W = 8.0, 2.0                 # 凸起插头高度、壁厚
+VASE_IN_X, VASE_IN_Y = 80.0, 52.15       # 花瓶内口（实测模型）
 LEDGE = 2.0                               # 内壁台阶宽度（柔光板搁在上面）
 DIFF_T = 2.0                              # 柔光板厚
-DIFF_Z = 30.0                             # 柔光板底面高度
-H = DIFF_Z + DIFF_T + SOCKET              # 总高 40
+DIFF_Z = 28.0                             # 顶盖底面高度
+H = DIFF_Z + DIFF_T                       # 外套高 30（插头再凸出 8）
 PLATE_T = 3.0
 BAT_L, BAT_W, BAT_H = 77.0, 21.0, 20.0
 BRD_W, BRD_D, BRD_T = 45.0, 25.0, 1.6     # 电路板（估计，等实测）
-FIL_Z = 15.0
+FIL_Z = 14.0
 USB_W, USB_H, USB_Z = 11.0, 5.0, PLATE_T + 4.0
 
-IN_X, IN_Y = VASE_X + 2 * CLR, VASE_Y + 2 * CLR          # 上段内口 94.8 × 66.95
-OUT_X, OUT_Y = IN_X + 2 * WALL, IN_Y + 2 * WALL          # 外形 99.8 × 71.95
+IN_X, IN_Y = 95.0, 67.0                                  # 上段内口（顶盖位）
+OUT_X, OUT_Y = 100.0, 72.0                               # 外形
 LO_X, LO_Y = IN_X - 2 * LEDGE, IN_Y - 2 * LEDGE          # 下段内腔 90.8 × 62.95
 
 def rrect(l, w, r): return box(-l / 2, -w / 2, l / 2, w / 2).buffer(-r).buffer(r, quad_segs=8) if r > 0 else box(-l / 2, -w / 2, l / 2, w / 2)
@@ -37,7 +38,7 @@ def sleeve():
     s = prism(rrect(OUT_X, OUT_Y, 3.0), 0, H)
     s = D(s, prism(rrect(IN_X, IN_Y, 0.6), DIFF_Z, H + 1))                 # 上段：花瓶插口 + 柔光板位
     s = D(s, prism(rrect(LO_X, LO_Y, 0.6), -1, DIFF_Z + 0.01))             # 下段：电子零件
-    # 顶边内外小倒角
+    # 顶边外侧小倒角
     s = D(s, D(prism(rrect(OUT_X + 2, OUT_Y + 2, 3), H - 0.8, H + 1), prism(rrect(OUT_X - 1.6, OUT_Y - 1.6, 2.2), H - 2, H + 2)))
     # 背面 Type-C 孔
     slot = prism(rrect(USB_W, USB_H, 2.2), -6, 6)
@@ -48,7 +49,15 @@ def sleeve():
     return s
 
 def diffuser():
-    return prism(rrect(IN_X - 0.6, IN_Y - 0.6, 0.6), DIFF_Z, DIFF_Z + DIFF_T)
+    top = prism(rrect(IN_X - 0.6, IN_Y - 0.6, 0.6), DIFF_Z, DIFF_Z + DIFF_T)
+    PX, PY = VASE_IN_X - 2 * CLR, VASE_IN_Y - 2 * CLR                 # 插头外形 79.2 × 51.35
+    ring = D(prism(rrect(PX, PY, 1.0), H - 0.01, H + PLUG_H), prism(rrect(PX - 2 * PLUG_W, PY - 2 * PLUG_W, 0.6), H - 1, H + PLUG_H + 1))
+    # 插头顶边外侧倒角 1.2 mm，方便套进去
+    cham = D(prism(rrect(PX + 2, PY + 2, 1), H + PLUG_H - 1.2, H + PLUG_H + 1), prism(rrect(PX - 1.2, PY - 1.2, 0.6), H + PLUG_H - 2, H + PLUG_H + 2))
+    for k in range(4):
+        cham_k = D(prism(rrect(PX + 2, PY + 2, 1), H + PLUG_H - 1.2 + k * 0.3, H + PLUG_H + 1), prism(rrect(PX - k * 0.6 - 0.3, PY - k * 0.6 - 0.3, 0.6), H, H + PLUG_H + 2))
+        ring = D(ring, cham_k)
+    return U([top, ring])
 
 def plate_parts():
     inn = rrect(LO_X - 0.4, LO_Y - 0.4, 0.6)
