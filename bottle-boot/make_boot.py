@@ -7,7 +7,8 @@ from matplotlib.font_manager import FontProperties
 
 NAME = "霆轩"
 FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
-H, WALL, BASE, FILLET = 30.0, 2.0, 2.0, 5.0
+T = float(os.environ.get("BOOT_T", "2"))          # 壁厚 = 底厚 (mm)，默认 2，可用 BOOT_T=3 加厚
+H, WALL, BASE, FILLET = 30.0, T, T, 5.0
 TEXT_H, TEXT_Z, EMBOSS = 16.0, 15.0, 0.8     # 字高、字中心高度、凸出高度 (mm)
 
 def boot(inner_d, n=160):
@@ -118,5 +119,6 @@ if __name__ == "__main__":
         for tag, d in (("77mm_snug", 77.0), ("78mm_exact", 78.0)):
             m = build(d, style)
             name = f"bottle_boot_{style}_{tag}.stl" if style != "plain" else f"bottle_boot_77mm_snug_name.stl".replace("77mm_snug", tag)
+            if T != 2: name = name.replace(".stl", f"_{T:g}mm_thick.stl")
             m.export(os.path.join(out, name))
             print(name, m.is_watertight, m.is_winding_consistent, "minedge", round(m.edges_unique_length.min(), 4), "tiny", int((m.area_faces < 1e-4).sum()), m.extents.round(1), len(m.faces), os.path.getsize(os.path.join(out, name)) // 1024, "KB")
