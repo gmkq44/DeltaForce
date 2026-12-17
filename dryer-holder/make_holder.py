@@ -12,7 +12,7 @@ PLATE_TOP = 85.0      # 背板顶
 DEPTH = 70.0          # 支架伸出长度（离墙）
 TIP_H = 12.0          # 支架前端高度
 LEFT_FLANGE = 3.0
-HOOK_X0, HOOK_W = 47.0, 10.0   # 挂线钩位置（右侧）
+HOOK_X0, HOOK_W = 46.0, 11.0   # 挂线钩位置（右侧）
 PLATE_RIGHT = HOOK_X0 + HOOK_W + 2.0
 SCREW_D, CSK_D = 4.5, 9.0
 HEAD_D, HANDLE_Y = 78.0, PLATE_T + 40.5   # 机头直径；手柄中心离墙距离（机头贴背板）
@@ -29,11 +29,18 @@ def arm_profile():
     c = 4.0   # 前端顶部倒角
     return [(PLATE_T - 0.5, 0), (DEPTH, TOP - TIP_H), (DEPTH, TOP - c), (DEPTH - c, TOP), (PLATE_T - 0.5, TOP)]
 
-def hook_profile():
-    zb, L = 14.0, 36.0          # 底部 45° 斜面，打印不需要支撑
-    zt = zb + L - PLATE_T + 6
-    # 前端翘起的挡线勾用 45° 斜面过渡，背板朝下打印时不会悬空
-    return [(PLATE_T - 0.5, zb), (L, zb + L - PLATE_T), (L, zt + 9), (L - 3, zt + 9), (L - 12, zt), (PLATE_T - 0.5, zt)]
+def hook_profile(dz=16.0):
+    """J 字形圆弧挂钩（y-z 平面）。内侧上翘弧线坡度不超过 45°，背板朝下打印时不需要支撑。"""
+    pts = []
+    for p in np.linspace(0, np.pi / 2, 16):                 # 外侧：圆润的 J 字底弧
+        pts.append((PLATE_T - 0.5 + 37.5 * np.sin(p), 30 - 16 * np.cos(p)))
+    for p in np.linspace(0, 0.75 * np.pi, 12):              # 钩尖：圆头（只到 45° 切线处）
+        pts.append((39 + 3 * np.cos(p), 34 + 3 * np.sin(p)))
+    r = 6.66                                                # 45° 斜线接内侧圆弧
+    for t in np.linspace(np.pi / 4, 0, 8):                  # 内侧弧：坡度 45° → 0
+        pts.append((24 + r * np.sin(t), 26 + r * (1 - np.cos(t))))
+    pts.append((PLATE_T - 0.5, 26))
+    return [(y, z + dz) for y, z in pts]
 
 def plate():
     x0, x1 = -(GAP / 2 + ARM_W + LEFT_FLANGE), PLATE_RIGHT
