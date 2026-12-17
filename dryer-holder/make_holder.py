@@ -15,6 +15,9 @@ LEFT_FLANGE = 3.0
 HOOK_X0, HOOK_W = 47.0, 10.0   # 挂线钩位置（右侧）
 PLATE_RIGHT = HOOK_X0 + HOOK_W + 2.0
 SCREW_D, CSK_D = 4.5, 9.0
+HEAD_D, HANDLE_Y = 78.0, PLATE_T + 40.5   # 机头直径；手柄中心离墙距离（机头贴背板）
+CRADLE = 6.0          # 支架顶面弧形下凹深度（贴合机头圆弧）
+SEAT_Z0 = 40.0        # 中间 U 形托座的底
 
 def yz_prism(poly_yz, x0, x1):
     """把 (y,z) 平面的多边形沿 x 方向拉伸成实体。"""
@@ -50,8 +53,19 @@ def holder():
     for x0 in (-(GAP / 2 + ARM_W), GAP / 2):
         parts.append(yz_prism(arm_profile(), x0, x0 + ARM_W))
     parts.append(yz_prism(hook_profile(), HOOK_X0, HOOK_X0 + HOOK_W))
+    # 中间 U 形托座：连接两支架，弧面包住手柄上端
+    seat = trimesh.creation.box(bounds=[[-GAP / 2 - 0.5, PLATE_T - 0.5, SEAT_Z0], [GAP / 2 + 0.5, HANDLE_Y, TOP]])
+    parts.append(seat)
     m = trimesh.boolean.union(parts, engine="manifold")
     cuts = [screw(8.0), screw(PLATE_TOP - 7.0)]
+    # 机头弧形托面：沿 x 的圆柱，顶面下凹 CRADLE
+    R = HEAD_D / 2
+    head = trimesh.creation.cylinder(radius=R, height=GAP + 2 * ARM_W + 2, sections=128)
+    head.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
+    head.apply_translation([0, HANDLE_Y, TOP + R - CRADLE]); cuts.append(head)
+    # 手柄 U 形弧面：沿 z 的圆柱
+    hd = trimesh.creation.cylinder(radius=GAP / 2, height=200, sections=128)
+    hd.apply_translation([0, HANDLE_Y, 0]); cuts.append(hd)
     # 开口前端内侧倒角，手柄更容易放进去
     for s in (-1, 1):
         x = s * GAP / 2
