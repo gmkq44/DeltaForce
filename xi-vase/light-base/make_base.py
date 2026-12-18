@@ -2,8 +2,8 @@
 零件（3 个打印件）：
   1. xi_base_sleeve_TPU.stl   外套：半透明 TPU，开口朝上直接打，没有悬空
   2. xi_base_top_plug.stl     顶盖 + 凸起插头（插进花瓶里面 8 mm）：白色 PLA/TPU，平放打
-  3. xi_base_plate_PLA.stl    底板：PLA，装电池座、电路板、3 条灯丝卡座，从下面卡进外套
-实测：电池座 78×21×21，电路板约 36×18（Type-C 在弧形长边中间），灯丝 80 mm × 3 条
+  3. xi_base_plate_PLA.stl    底板：PLA，装电池座、电路板、2 条灯丝卡座，从下面卡进外套
+实测：电池座 78×21×21，电路板约 36×18（Type-C 在弧形长边中间），灯丝 80 mm × 2 条（前后各一）
 坐标：x 左右，y 前后（+y 背面），z 向上
 """
 import numpy as np, trimesh, os
@@ -25,7 +25,7 @@ BRD_W, BRD_D, BRD_X = 36.0, 18.0, 10.0                    # 电路板（实测�
 PAD_H, PCB_T = 2.0, 1.0
 USB_Z = PLATE_T + PAD_H + PCB_T + 1.6                     # Type-C 中心高度
 FIL_L, FIL_Z = 80.0, 14.0
-FIL_Y = (-25.0, 9.0, 25.0)                                # 3 条灯丝：前、中、后
+FIL_Y = (-25.0, 25.0)                                     # 2 条灯丝：前、后各一条
 
 def rrect(l, w, r): return box(-l / 2, -w / 2, l / 2, w / 2).buffer(-r).buffer(r, quad_segs=8) if r > 0 else box(-l / 2, -w / 2, l / 2, w / 2)
 def prism(poly, z0, z1):
