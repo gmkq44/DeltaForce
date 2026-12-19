@@ -57,7 +57,28 @@ def keychain():
     # 侧面 USB 口
     usb = trimesh.creation.box([2.0 * S, 5.0 * S, 1.6 * S]); usb.apply_translation([W / 2, 4 * S, BODY_T * 0.5])
     m = U([body, shell, ring])
-    return D(m, usb)
+    return D(D(m, usb), back_grooves())
+
+def strap(sx):
+    """一条肩带：上端在提手旁边，S 形往下到底角（贴着背面）"""
+    from shapely.geometry import LineString
+    t = np.linspace(0, 1, 40)
+    x = sx * (3.2 + 7.5 * (3 * t**2 - 2 * t**3) + 1.2 * np.sin(np.pi * t)) * S
+    y = (L / 2 - 2.5 * S) - t * (L - 9 * S)
+    return LineString(np.column_stack([x, y])).buffer(2.6 * S, cap_style=1)
+
+def back_grooves():
+    """背面（贴床那面）刻线：肩带轮廓 + 背垫轮廓。只刻 0.8 mm，顶上 0.8 mm 宽，不用支撑"""
+    gw, gd = 0.5 * S, 1.2 * S
+    st = strap(1).union(strap(-1))
+    pad = rrect(W - 5 * S, L - 7 * S, R - 2 * S)
+    lines = st.boundary.buffer(gw).union(pad.boundary.difference(st.buffer(0.6 * S)).buffer(gw))
+    # 肩带下端的扣环横线
+    for sx in (1, -1):
+        g = strap(sx); b = g.bounds
+        yb = b[1] + 5 * S
+        lines = lines.union(box(b[0], yb - gw, b[2], yb + gw).intersection(g))
+    return prism(lines.intersection(rrect(W, L, R).buffer(-1.0 * S)), -1, gd)
 
 if __name__ == "__main__":
     k = keychain()
