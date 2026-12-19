@@ -10,13 +10,24 @@ LIP_T = 1.6                       # 底部托边厚度（底板放在上面）
 CAV_X, CAV_Y = LO_X + 1.4, LO_Y + 1.4      # 92.4 × 64.4：比底板（含凸边 91.8 × 63.8）每边宽 0.3
 HOLE_X, HOLE_Y = 86.0, 58.0       # 底部开口：比底板本体 90.6 × 62.6 小，托得住
 
+W = float(os.environ.get("PETG_W", "1.6"))   # 墙厚（内尺寸不变，外形跟着变小）
+OX, OY = IN_X + 2 * W, IN_Y + 2 * W
+BAND = LIP_T + PLATE_T + 1.0               # 底部定位圈高度（藏在底板后面）
+LED = (IN_X - CAV_X) / 2                   # 顶盖台阶宽 1.3
+
 def sleeve_rigid():
-    s = prism(rrect(OUT_X, OUT_Y, OUT_R), 0, H)
-    s = D(s, prism(rrect(IN_X, IN_Y, 0.6), TOP_Z, H + 1))            # 顶盖位 95 × 67
-    s = D(s, prism(rrect(CAV_X, CAV_Y, 0.8), LIP_T, TOP_Z + 0.01))    # 内腔
+    s = prism(rrect(OX, OY, OUT_R), 0, H)
+    s = D(s, prism(rrect(IN_X, IN_Y, 0.6), BAND, H + 1))              # 薄墙段：内口 95 × 67
+    s = D(s, prism(rrect(CAV_X, CAV_Y, 0.8), LIP_T, BAND + 0.01))     # 底部定位圈：对准底板
     s = D(s, prism(rrect(HOLE_X, HOLE_Y, 3), -1, LIP_T + 0.01))       # 底部开口
-    s = D(s, D(prism(rrect(OUT_X + 2, OUT_Y + 2, 3), H - 0.8, H + 1), prism(rrect(OUT_X - 1.6, OUT_Y - 1.6, 2.2), H - 2, H + 2)))
-    s = D(s, ywall_hole(13.0, 7.5, BRD_X, USB_Z + LIP_T))             # Type-C 孔跟着底板抬高
+    # 顶盖台阶：下面 45° 斜撑，不悬空
+    n = 6
+    for k in range(n):
+        z0 = TOP_Z - LED + LED * k / n
+        g = D(prism(rrect(IN_X, IN_Y, 0.6), z0, TOP_Z), prism(rrect(CAV_X + 2 * LED * (n - k - 0.5) / n, CAV_Y + 2 * LED * (n - k - 0.5) / n, 0.8), z0 - 1, TOP_Z + 1))
+        s = U([s, g])
+    s = D(s, D(prism(rrect(OX + 2, OY + 2, 3), H - 0.8, H + 1), prism(rrect(OX - 1.6, OY - 1.6, 2.2), H - 2, H + 2)))
+    hole = ywall_hole(13.0, 7.5, BRD_X, USB_Z + LIP_T); hole.apply_translation([0, OY / 2 - OUT_Y / 2, 0]); s = D(s, hole)             # Type-C 孔跟着底板抬高
     return s
 
 if __name__ == "__main__":
