@@ -27,7 +27,7 @@ def sleeve_rigid():
         g = D(prism(rrect(IN_X, IN_Y, 0.6), z0, TOP_Z), prism(rrect(CAV_X + 2 * LED * (n - k - 0.5) / n, CAV_Y + 2 * LED * (n - k - 0.5) / n, 0.8), z0 - 1, TOP_Z + 1))
         s = U([s, g])
     s = D(s, D(prism(rrect(OX + 2, OY + 2, 3), H - 0.8, H + 1), prism(rrect(OX - 1.6, OY - 1.6, 2.2), H - 2, H + 2)))
-    hole = ywall_hole(13.0, 7.5, BRD_X, USB_Z + LIP_T); hole.apply_translation([0, OY / 2 - OUT_Y / 2, 0]); s = D(s, hole)             # Type-C 孔跟着底板抬高
+    hole = ywall_hole(14.5, 9.5, BRD_X, USB_Z + LIP_T - 0.9); hole.apply_translation([0, OY / 2 - OUT_Y / 2, 0]); s = D(s, hole)   # v2：插头外壳碰到孔下沿 → 孔加大、往下 0.9
     return s
 
 if __name__ == "__main__":
