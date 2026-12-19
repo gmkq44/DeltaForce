@@ -58,13 +58,64 @@ def strap(sx):
     y = (L / 2 - 2.5 * S) - t * (L - 9 * S)
     return LineString(np.column_stack([x, y])).buffer(2.6 * S, cap_style=1)
 
+def _path(sx, t0, t1, n=40):
+    """肩带中心线：上端靠近中间（提手下），往下往外弯到底角"""
+    t = np.linspace(t0, t1, n)
+    x = sx * (3.0 + 7.8 * (3 * t**2 - 2 * t**3) + 1.6 * np.sin(np.pi * t)) * S
+    y = (L / 2 - 2.0 * S) - t * (L - 3.2 * S)
+    return np.column_stack([x, y])
+
+def _layers(poly, h, steps, y_end, z0=0.3):
+    """圆鼓鼓的截面：一层层往里缩；下端每层往上退一点（45°），站着打不悬空"""
+    ms, dz = [], h / steps
+    for k in range(steps):
+        inset = 0.9 * S * (k / steps) ** 1.6
+        p = poly.buffer(-inset).intersection(box(-99, y_end + k * dz, 99, 99))
+        if p.is_empty: continue
+        for g in getattr(p, "geoms", [p]):
+            ms.append(prism(g, -(k + 1) * dz, z0 if k == 0 else -k * dz + 0.01))
+    return ms
+
 def straps_raised(h):
-    buck = [prism(strap(sx).intersection(outline(0.8 * S)), -h, 0.3 * S) for sx in (1, -1)]
-    m = buck.pop()
+    """真实一点的肩带：上段厚垫（2.6 mm，圆截面，有车线），扣环，下段细织带到底角"""
+    from shapely.geometry import LineString, Polygon
+    parts = []
+    T_PAD, T_BUCK = 0.66, 0.74                      # 厚垫到 66% 长度，扣环在 66–74%
+    lim = outline(0.8 * S)
+    patch = rrect(12 * S, 5.5 * S, 2.0 * S); patch = affinity_t(patch, 0, L / 2 - 3.8 * S)
+    parts += _layers(patch.intersection(lim), 1.2 * S, 3, -99)                       # 顶部加固布
     for sx in (1, -1):
-        b = strap(sx).bounds; yb = b[1] + 5 * S
-        buck.append(prism(box(b[0] - 0.4 * S, yb - 1.0 * S, b[2] + 0.4 * S, yb + 1.0 * S).intersection(strap(sx).buffer(0.4 * S)), -h - 0.6 * S, 0.3 * S))
-    return U([m] + buck)
+        c = _path(sx, 0, T_PAD)
+        # 厚垫：上宽 6.4 下宽 4.8（变宽），圆截面
+        segs = [LineString(c[i:i + 2]).buffer((3.2 - 0.8 * i / len(c)) * S, cap_style=1) for i in range(len(c) - 1)]
+        from shapely.ops import unary_union
+        pad = unary_union(segs).intersection(lim)
+        parts += _layers(pad, 2.6 * S, 6, c[-1][1] - 2.0 * S)
+        # 车线：沿着厚垫边内 1 mm 一圈细槽（后面减掉）
+        # 扣环（日字扣）
+        bc = _path(sx, T_PAD, T_BUCK, 8)
+        bk = LineString(bc).buffer(3.0 * S, cap_style=2)
+        parts += _layers(bk.intersection(lim), 1.6 * S, 4, bc[-1][1] - 3.0 * S)
+        # 织带：2.6 宽，0.9 厚，一直到底边（贴床，不悬空）
+        wc = _path(sx, T_PAD - 0.02, 1.0)
+        wb = LineString(wc).buffer(1.3 * S, cap_style=2).intersection(lim)
+        parts += [prism(g, -0.9 * S, 0.3 * S) for g in getattr(wb, "geoms", [wb])]
+        # 底角固定布
+        tab = rrect(5 * S, 4 * S, 1.0 * S); tab = affinity_t(tab, wc[-1][0], -L / 2 + 2.0 * S)
+        parts += _layers(tab.intersection(lim), 1.0 * S, 2, -99)
+    m = U(parts)
+    # 车线
+    for sx in (1, -1):
+        c = _path(sx, 0.03, T_PAD - 0.04)
+        st = LineString(c).buffer(2.0 * S).exterior.buffer(0.22 * S)
+        gp = st.intersection(box(-99, c[-1][1], 99, c[0][1]))
+        for gg in getattr(gp, "geoms", [gp]):
+            m = D(m, prism(gg, -9, -2.6 * S + 0.35 * S))
+    return m
+
+def affinity_t(p, dx, dy):
+    from shapely import affinity
+    return affinity.translate(p, dx, dy)
 
 def back_grooves():
     gw, gd = 0.5 * S, 1.2 * S
@@ -83,11 +134,11 @@ def keychain():
     body = D(body, zip_)
     sh = shell(BODY_T - 0.01)
     usb = trimesh.creation.box([2.0 * S, 4.6 * S, 1.6 * S]); usb.apply_translation([W / 2 - 0.4 * S, -4 * S, BODY_T * 0.5])
-    m = D(U([body, sh, straps_raised(1.6 * S)]), usb)
+    m = D(U([body, sh, straps_raised(2.6 * S)]), usb)
     # 上薄下厚：厚度随高度线性变小
     v = m.vertices.copy()
     f = 1 - (1 - TAPER) * (v[:, 1] + L / 2) / L
-    v[:, 2] = (v[:, 2] + 2.2 * S) * f - 2.2 * S          # 以背带面为基准收窄
+    v[:, 2] = (v[:, 2] + 3.2 * S) * f - 3.2 * S          # 以背带面为基准收窄
     m = trimesh.Trimesh(v, m.faces, process=True)
     # 提手：站着打，孔顶做成尖拱（45°），不用支撑
     from shapely.geometry import Polygon
