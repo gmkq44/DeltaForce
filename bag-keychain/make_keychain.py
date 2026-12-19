@@ -70,7 +70,7 @@ def _layers(poly, h, steps, y_end, z0=0.3):
     ms, dz = [], h / steps
     for k in range(steps):
         inset = 0.9 * S * (k / steps) ** 1.6
-        p = poly.buffer(-inset).intersection(box(-99, y_end + k * dz, 99, 99))
+        p = poly.buffer(-inset, 4).simplify(0.06 * S).intersection(box(-99, y_end + k * dz, 99, 99))
         if p.is_empty: continue
         for g in getattr(p, "geoms", [p]):
             ms.append(prism(g, -(k + 1) * dz, z0 if k == 0 else -k * dz + 0.01))
@@ -107,7 +107,7 @@ def straps_raised(h):
     # 车线
     for sx in (1, -1):
         c = _path(sx, 0.03, T_PAD - 0.04)
-        st = LineString(c).buffer(2.0 * S).exterior.buffer(0.22 * S)
+        st = LineString(c).buffer(2.0 * S, 4).exterior.simplify(0.06 * S).buffer(0.22 * S, 2)
         gp = st.intersection(box(-99, c[-1][1], 99, c[0][1]))
         for gg in getattr(gp, "geoms", [gp]):
             m = D(m, prism(gg, -9, -2.6 * S + 0.35 * S))
