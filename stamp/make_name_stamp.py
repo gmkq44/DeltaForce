@@ -47,6 +47,7 @@ def art(text, frame=True):
         tw, th = AW - 6.0, AH - 5.0
     else:
         tw, th = AW - 2.0, AH - 2.0
+    if os.environ.get("TEXT_H"): th = min(th, float(os.environ["TEXT_H"]))   # 指定字高
     lines = text.split("|")
     if len(lines) == 1:
         parts.append(fit(line_poly(lines[0]), tw, th))
