@@ -12,3 +12,14 @@
 - 字已经左右反过来，盖出来是正的
 - 章面背面有小箭头：箭头朝章身「封口那头」（握把顶上有小缺口那边）推进去，字就是正的
 - 做新章面：`python3 make_stamp.py face "文字" square|round 文件名`
+
+## 横的名字章（印作业簿）
+| 文件 | 材料 |
+|---|---|
+| name_stamp_handle_PLA.stl | PLA / PETG，站着打 |
+| name_face_tingxuan.stl | 「霆轩」一行 |
+| name_face_tingxuan_2lines.stl | 「霆轩 / TING XUAN」两行 |
+
+- 章面 64 × 24 mm，盖出来约 60 × 19 mm；从章身一头推进去
+- 章面背面箭头 和 章身侧面三角 同一边 = 字的上方
+- 新章面：`python3 make_name_stamp.py face "中文|ENGLISH" 文件名 [frame|noframe]`
