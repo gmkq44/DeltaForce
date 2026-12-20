@@ -34,7 +34,7 @@ def glyph_poly(ch, px=900):
         if len(ln) < 4: continue
         p = Polygon(np.column_stack([ln[:, 0], -ln[:, 1]])).buffer(0)
         sh = p if sh is None else sh.symmetric_difference(p)
-    return sh.simplify(px / 900 * 0.8)
+    return sh.simplify(px / 900 * 1.6)
 
 PW, PL = 36.0, 36.0          # 章面底板：宽（燕尾方向）× 长（推进方向）
 DOVE, PT = 1.5, 3.0          # 燕尾斜边 1.5 mm（45°），底板厚 3
