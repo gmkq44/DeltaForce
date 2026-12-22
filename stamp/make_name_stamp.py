@@ -11,8 +11,10 @@ from shapely import affinity
 from shapely.ops import unary_union
 from make_stamp import dove_plate, prism, U, D, rrect, DOVE, PT, RELIEF, CLR, HERE
 
-PW, PL = 24.0, 64.0                   # 章面：宽（燕尾方向，= 字的高度方向）× 长（推进方向 = 字的横排方向）
-HW, HL = PW + 8, PL + 3               # 章身 32 × 67
+MINI = os.environ.get("MINI") == "1"  # 小号：字高最多 12 mm、3 个字
+PW, PL = (19.0, 44.0) if MINI else (24.0, 64.0)   # 章面：宽（燕尾方向 = 字高方向）× 长（推进方向 = 横排方向）
+HW, HL = (PW + 6, PL + 3) if MINI else (PW + 8, PL + 3)
+K = 0.78 if MINI else 1.0             # 握把截面缩放
 ZH = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"                  # 中文：黑体，小字也清楚
 EN = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"          # 英文：粗体
 
@@ -73,9 +75,9 @@ def face(text, name, frame=True):
 def handle():
     """长条握把：截面（短边方向）蘑菇形，沿长边拉伸；站着打，一头贴床"""
     from shapely.geometry import Point
-    base = box(-HW / 2, 0, HW / 2, 10.0).buffer(-2).buffer(2, quad_segs=6).union(box(-HW / 2, 0, HW / 2, 4))
-    neck = Polygon([(-HW / 2 + 3, 8), (HW / 2 - 3, 8), (8, 22), (-8, 22)]).buffer(2.5, quad_segs=6).intersection(box(-99, 5, 99, 26))
-    bulb = Point(0, 29).buffer(10.5, 48).intersection(box(-99, 18, 99, 99))
+    base = box(-HW / 2, 0, HW / 2, 10.0 * K).buffer(-2).buffer(2, quad_segs=6).union(box(-HW / 2, 0, HW / 2, 4))
+    neck = Polygon([(-HW / 2 + 3, 8 * K), (HW / 2 - 3, 8 * K), (8 * K, 22 * K), (-8 * K, 22 * K)]).buffer(2.5 * K, quad_segs=6).intersection(box(-99, 5 * K, 99, 26 * K))
+    bulb = Point(0, 29 * K).buffer(10.5 * K, 48).intersection(box(-99, 18 * K, 99, 99))
     prof = unary_union([base, neck, bulb]).buffer(-1.5).buffer(1.5, quad_segs=8).union(box(-HW / 2, 0, HW / 2, 4))
     m = trimesh.creation.extrude_polygon(prof, HL)
     m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
@@ -92,11 +94,16 @@ def handle():
     tri.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
     tri.apply_translation([HW / 2 - 0.6, 0, 0])
     m = D(m, tri)
+    # 两侧底座正中刻一道 V 槽 = 字的中心，盖的时候对准位置用
+    for sx in (1, -1):
+        v = prism(Polygon([(0, -1.2), (1.2, 0), (0, 1.2), (-1.2, 0)]), -1, 99)          # xy 菱形 → 竖直的 V 槽
+        v.apply_translation([sx * HW / 2, 0, 0])
+        m = D(m, D(v, prism(box(-99, -99, 99, 99), 6.0 * K, 200)))
     if os.environ.get("OUT"): m.export(os.path.join(os.environ["OUT"], "ns_handle.stl"))
     p = m.copy()
     p.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
     p.apply_translation([-p.centroid[0], -p.centroid[1], -p.bounds[0][2]])
-    p.export(os.path.join(HERE, "name_stamp_handle_PLA.stl"))
+    p.export(os.path.join(HERE, "mini_stamp_handle_PLA.stl" if MINI else "name_stamp_handle_PLA.stl"))
     n = p.face_normals; c = p.triangles_center
     print("handle", p.is_watertight, p.extents.round(2), "overhang", round(p.area_faces[(n[:, 2] < -0.72) & (c[:, 2] > 0.3)].sum(), 1))
     return m
