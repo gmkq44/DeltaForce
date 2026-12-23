@@ -18,7 +18,7 @@ R = 18.5 * (1 - 0.012 * np.cos(6 * th) * np.clip(r / 18.5, 0, 1))   # 更圆：�
 zc = 17.0
 f = np.sqrt((r / R) ** 2 + ((Z - zc) / 16.8) ** 2) - 1 + 0.05 * np.exp(-(r / 5.0) ** 2) * (Z > zc)
 tom = mc(f, np.array([xs[0], xs[0], zs[0]]), res)
-tom = trimesh.intersections.slice_mesh_plane(tom, [0, 0, 1], [0, 0, 1.6], cap=True)
+tom = trimesh.intersections.slice_mesh_plane(tom, [0, 0, 1], [0, 0, zc - 16.8 * np.sqrt(0.5)], cap=True)   # 平底（45° 处切平，不用支撑，也可以站在桌上）
 # 绿：五片尖叶子的蒂 + 小茎（这就是按键）
 def top_z(rho): return zc + 16.8 * np.sqrt(max(1 - (rho / 18.5) ** 2, 0)) - 0.05 * 16.8 * np.exp(-(rho / 5.0) ** 2) * 0.9
 def leaf(a, rho=6.2):
