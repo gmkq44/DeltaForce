@@ -70,7 +70,7 @@ def calyx():
     d = D(d, prism(Point(0, 0).buffer(DISK_R + 1, 128).difference(Point(0, 0).buffer(OPEN - 1.0, 128)), ZT - 2.0, ZT - 1.0))   # 扭转槽
     for a in LUG_A: d = D(d, prism(sector(OPEN - 1.05, DISK_R + 1, a - 13, a + 13), z0 - 1, ZT - 1.0))                         # 入口缺口
     # 上面：接着番茄的圆弧做成圆顶（同一个曲面，红绿交界不会有台阶），五片圆胖叶子贴在圆顶上
-    xs = np.arange(-13.5, 13.5, 0.15); zs = np.arange(ZT - 1.2, ZC + C + 3.2, 0.15)
+    xs = np.arange(-13.5, 13.5, 0.15); zs = np.arange(ZT - 1.2, ZC + C + 4.6, 0.15)
     X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij"); r = np.hypot(X, Y); th = np.arctan2(Y, X)
     aa = A * (1 - 0.012 * np.cos(6 * th) * np.clip(r / A, 0, 1))
     dome = (np.sqrt((r / aa) ** 2 + ((Z - ZC) / C) ** 2) - 1) * min(A, C)
@@ -79,10 +79,10 @@ def calyx():
         h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
     f = dome
     for k in range(5):
-        ang = np.radians(90 + 72 * k); u = X * np.cos(ang) + Y * np.sin(ang) - 6.4; v = -X * np.sin(ang) + Y * np.cos(ang)
-        zz = sz(6.4) + (u) * (-0.33)                                                 # 叶子顺着圆顶往下斜
-        f = smin(f, (np.sqrt((u / 5.0) ** 2 + (v / 3.6) ** 2 + ((Z - zz) / 1.5) ** 2) - 1) * 1.5)
-    f = smin(f, (np.sqrt((r / 6.4) ** 2 + ((Z - sz(0)) / 1.9) ** 2) - 1) * 1.9)
+        ang = np.radians(90 + 72 * k); u = X * np.cos(ang) + Y * np.sin(ang) - 6.6; v = -X * np.sin(ang) + Y * np.cos(ang)
+        zz = sz(6.6) + 0.5 + (u) * (-0.30)                                                # 叶子顺着圆顶往下斜
+        f = smin(f, (np.sqrt((u / 5.2) ** 2 + (v / 3.9) ** 2 + ((Z - zz) / 2.5) ** 2) - 1) * 2.5, k=0.6)   # 叶子加厚、更鼓
+    f = smin(f, (np.sqrt((r / 6.4) ** 2 + ((Z - sz(0) - 0.6) / 2.6) ** 2) - 1) * 2.6, k=0.6)
     f = np.maximum.reduce([f, r - DISK_R, ZT - 1.0 - Z])
     lv = mc(f, np.array([xs[0], xs[0], zs[0]]), 0.15)
     m = U([d, lv])
@@ -91,7 +91,7 @@ def calyx():
 def button():
     prof = np.array([[0, MB], [RM, MB], [RM, MB + FT], [0, MB + FT]])
     fl = trimesh.creation.revolve(prof, sections=96)
-    top_z = ZC + C + 1.6
+    top_z = ZC + C + 3.0
     col = prism(Point(0, 0).buffer(BTN_R, 64), MB + FT - 0.01, top_z)
     dome = trimesh.creation.icosphere(subdivisions=3, radius=1.0); dome.apply_scale([BTN_R, BTN_R, 1.2]); dome.apply_translation([0, 0, top_z])
     stem = trimesh.creation.capsule(height=3.0, radius=1.9, count=[24, 12]); stem.apply_translation([0, 0, top_z + 2.8])
@@ -120,7 +120,7 @@ def vol(a, b):
 
 if __name__ == "__main__":
     print("ZP", round(ZP, 2), "switch bottom", round(ZP - 5, 2), "pins", round(ZP - 8.3, 2), "housing top", round(ZP + 6.6, 2))
-    b = body(); b = next(x for x in (simplify(b, t) for t in (0.06, 0.05, 0.07, 0.04, 0.08, 0.03)) if x.is_volume); h = holder(); cx = simplify(calyx(), 0.03); bt = button()
+    b = body(); b = next(x for x in (simplify(b, t) for t in (0.06, 0.05, 0.07, 0.04, 0.08, 0.03)) if x.is_volume); h = holder(); cx = simplify(calyx(), 0.06); bt = button()
     cl = turn(cx, 60)                                   # 扭好锁住的位置
     print("calyx(锁好)∩body", vol(cl, b), " calyx(入口位置)∩body", vol(cx, b), " holder∩body", vol(h, b))
     for nm, dz in (("rest", 0), ("pressed", -4.0)):
