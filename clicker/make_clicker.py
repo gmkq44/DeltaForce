@@ -35,6 +35,11 @@ NUB = 0.8                # 凸点伸出量：尖在 x=4.3，不碰杆身，跟�
 CAP_D, CAP_T, SKIRT = 30.0, 4.0, 11.0
 REST = CUP_H + TRAVEL + 1.0          # 静止时帽子底面高度 28.5
 
+def seam_notch(r, z0, z1, d=0.6):
+    """背面（+y，笑脸对面）一道竖的 V 槽：凹角，切片软件通常会把接缝放进去 → 人为接缝"""
+    v = prism(Polygon([(0, r - d), (d, r + 0.5), (-d, r + 0.5)]), z0, z1)
+    return v
+
 def body():
     m = U([prism(Point(0, 0).buffer(CUP_OD / 2, 64), 0, CUP_H),
            prism(Point(CUP_OD / 2 + 3, 0).buffer(4.0, 32).union(box(CUP_OD / 2 - 1, -4, CUP_OD / 2 + 3, 4)), 0, 3.0)])
@@ -63,6 +68,7 @@ def body():
     sm = trimesh.creation.extrude_polygon(smile, 4); sm.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); sm.apply_translation([0, -CUP_OD / 2 + 0.6, 0])
     face.append(sm)
     for f in face: m = D(m, f)
+    m = D(m, seam_notch(CUP_OD / 2, -1, CUP_H + 1))
     return m
 
 def button(rest=True):
@@ -79,7 +85,7 @@ def button(rest=True):
             parts.append(xz_bar(Polygon([(sx * (SH - 0.01), zc - TOOTH), (sx * (SH + TOOTH), zc), (sx * (SH - 0.01), zc + TOOTH)]), -SH + 0.6, SH - 0.6))
         # 挡肩：下面 45° 导入，上面平的（卡住凸点，按键不会弹出去）
         parts.append(xz_bar(Polygon([(sx * (SH - 0.01), SB), (sx * (SH + 0.2), SB), (sx * (SH + 1.0), SB + 0.8), (sx * (SH + 1.0), SB + SHOULDER), (sx * (SH - 0.01), SB + SHOULDER)]), -SH + 0.6, SH - 0.6))
-    return U(parts)
+    return D(U(parts), seam_notch(CAP_D / 2, REST - SKIRT - 1, REST + CAP_T + 1, 0.5))
 
 def spring():
     return D(prism(Point(0, 0).buffer(4.5, 48), FLOOR, FLOOR + SPRING_H), prism(Point(0, 0).buffer(3.3, 48), 0, 99))
