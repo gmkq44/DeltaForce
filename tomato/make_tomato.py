@@ -1,5 +1,5 @@
 """🍅 番茄按键钥匙扣（配一粒 MX 青轴，按键藏在里面）
-红色 PLA（一次打完）：tomato_red_PLA.stl = 番茄身体 + 底盖（底盖上有装青轴的板）
+红色 PLA（一次打完）：tomato_red_PLA.stl = 番茄身体 + 圆底盖 + 青轴座
 绿色 PLA（一次打完）：tomato_green_PLA.stl = 按钮（蒂头中间 + 茎 + 小圈 + 里面的蘑菇帽）+ 五片圆叶子
 结构（剖面见 tomato_section.png）：
   - 青轴装在底盖的板上，底盖从番茄底部装进去（底部是圆的，不是平的）
@@ -22,8 +22,8 @@ def prism(p, z0, z1):
 A, C, ZC = 18.5, 16.8, 17.0      # 番茄：横半径、竖半径、中心高
 WALL = 2.0
 ZT = 30.4                        # 顶面稍微压平（放叶子）
-ZS = 9.0                         # 底盖分开的高度
-BORE = 13.9                      # 底部开口半径
+ZS = 6.1                         # 底盖分开的高度（很低，缝几乎看不到）
+BORE = 12.8                      # 底部开口半径（装青轴座）
 HOLE = 5.0                       # 顶孔半径
 ZR = 32.9                        # 里面 45° 内顶：z = ZR - r
 CLR = 0.4
@@ -65,16 +65,15 @@ def body_and_cap():
     cav = np.minimum(cav, np.maximum(r - BORE, Z - (ZP + 0.4)))      # 底部直孔（装底盖）
     cav = np.minimum(cav, r - HOLE)                                  # 顶孔
     body_f = np.maximum.reduce([fo, -cav, ZS - Z])
-    # 底下圆圆的一块；最底下 45° 收一点、留直径约 16 mm 的小平底（正着打不用支撑，看起来还是圆的）
-    cone = np.maximum((r - (Z + 8.0)) / np.sqrt(2), Z - 5.1)       # 在 45° 切点以下补成 45° 斜面
-    cap_f = np.maximum.reduce([np.minimum(fo, cone), Z - ZS, 0.2 - Z])
+    cap_f = np.maximum(fo, Z - ZS)                                   # 底盖：完全圆的一块（倒过来打，平面贴床）
     body = mc(body_f, xs, zs); cap = mc(cap_f, xs, zs)
-    # 底盖：圆底 + 往上插进番茄的圈 + 青轴板
-    cap = U([cap, prism(Point(0, 0).buffer(BORE - 0.3, 96), ZS - 0.5, ZP)])
-    cap = D(cap, prism(box(-7, -7, 7, 7), ZP - 1.5 - 0.01, ZP + 1))                       # 14×14 板孔
-    cap = D(cap, prism(box(-7.9, -7.9, 7.9, 7.9), ZP - 1.5 - 3.0, ZP - 1.5))             # 卡扣空间
-    cap = D(cap, prism(box(-7.1, -7.1, 7.1, 7.1), 2.6, ZP - 4.4))                        # 轴身 + 脚
-    return body, cap
+    cap = D(cap, prism(box(-7.1, -7.1, 7.1, 7.1), 2.6, ZS + 1))      # 让开青轴的脚
+    # 青轴座：圆筒 + 顶上 1.5 mm 板（14×14 孔），塞进番茄底部的直孔里
+    hold = prism(Point(0, 0).buffer(BORE - 0.25, 96), ZS, ZP)
+    hold = D(hold, prism(box(-7, -7, 7, 7), ZP - 1.5 - 0.01, ZP + 1))
+    hold = D(hold, prism(box(-7.9, -7.9, 7.9, 7.9), ZP - 1.5 - 3.0, ZP - 1.5))
+    hold = D(hold, prism(box(-7.1, -7.1, 7.1, 7.1), ZS - 1, ZP - 4.5 + 0.01))
+    return body, cap, hold
 
 def button():
     # 蘑菇帽：上面 45°（贴着番茄内顶），下面平，底下十字定位槽
@@ -126,21 +125,25 @@ def plate(parts, gap=4.0):
     P = trimesh.util.concatenate(out); P.apply_translation([-(P.bounds[0][0] + P.bounds[1][0]) / 2, 0, 0]); return P
 
 if __name__ == "__main__":
-    body, cap = body_and_cap(); btn = button(); lv = leaves()
-    body = simplify(body, 0.06); cap = simplify(cap, 0.08); btn = simplify(btn, 0.03); lv = simplify(lv, 0.03)
+    body, cap, hold = body_and_cap(); btn = button(); lv = leaves()
+    body = simplify(body, 0.07); cap = simplify(cap, 0.08); btn = simplify(btn, 0.03); lv = simplify(lv, 0.03)
     for nm, dz in (("rest", 0), ("pressed", -4.0)):
         b2 = btn.copy(); b2.apply_translation([0, 0, dz])
-        for o, on in ((body, "body"), (cap, "cap"), (lv, "leaves")):
+        for o, on in ((body, "body"), (cap, "cap"), (hold, "holder"), (lv, "leaves")):
             i = trimesh.boolean.intersection([o, b2], engine="manifold"); v = i.volume if len(i.faces) else 0
             print(nm, "button∩" + on, round(v, 2))
     b3 = btn.copy(); b3.apply_translation([0, 0, 0.6]); i = trimesh.boolean.intersection([body, b3], engine="manifold")
     print("pull up 0.6 → mushroom hits roof (want > 0):", round(i.volume, 2) if len(i.faces) else 0)
-    print("body∩cap", round(trimesh.boolean.intersection([body, cap], engine="manifold").volume, 2))
-    parts = {"body": drop(body), "cap": drop(cap), "button": drop(btn), "leaves": drop(lv)}
+    for x, y, n in ((body, cap, "body∩cap"), (body, hold, "body∩holder"), (cap, hold, "cap∩holder")):
+        i = trimesh.boolean.intersection([x, y], engine="manifold"); print(n, round(i.volume, 2) if len(i.faces) else 0)
+    parts = {"body": drop(body), "cap": flip(cap), "holder": flip(hold), "button": drop(btn), "leaves": drop(lv)}
     for k, m in parts.items(): print(k, m.is_watertight, m.extents.round(1), "overhang", overhang(m))
-    red = plate([parts["body"], parts["cap"]]); green = plate([parts["button"], parts["leaves"]])
+    col = parts["cap"].copy(); h2 = parts["holder"].copy()
+    col.apply_translation([-(col.bounds[0][0] + col.bounds[1][0]) / 2, -col.bounds[0][1], 0])
+    h2.apply_translation([-(h2.bounds[0][0] + h2.bounds[1][0]) / 2, -h2.bounds[1][1] - 4.0, 0])
+    red = plate([parts["body"], trimesh.util.concatenate([col, h2])]); green = plate([parts["button"], parts["leaves"]])
     for nm, m in (("tomato_red_PLA", red), ("tomato_green_PLA", green)):
         p = os.path.join(HERE, nm + ".stl"); m.export(p); print(nm, m.extents.round(1), os.path.getsize(p) // 1024, "KB")
     out = os.environ.get("OUT")
     if out:
-        for k, m in (("body", body), ("cap", cap), ("btn", btn), ("leaves", lv)): m.export(os.path.join(out, f"tp_{k}.stl"))
+        for k, m in (("body", body), ("cap", cap), ("hold", hold), ("btn", btn), ("leaves", lv)): m.export(os.path.join(out, f"tp_{k}.stl"))
