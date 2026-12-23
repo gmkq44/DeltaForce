@@ -20,19 +20,20 @@ f = np.sqrt((r / R) ** 2 + ((Z - zc) / 16.8) ** 2) - 1 + 0.05 * np.exp(-(r / 5.0
 tom = mc(f, np.array([xs[0], xs[0], zs[0]]), res)
 tom = trimesh.intersections.slice_mesh_plane(tom, [0, 0, 1], [0, 0, 1.6], cap=True)
 # 绿：五片尖叶子的蒂 + 小茎（这就是按键）
-def leaf(a):
-    pts = np.array([[0, -2.2], [6, -1.6], [11, 0], [6, 1.6], [0, 2.2]])
-    from shapely.geometry import Polygon
-    m = trimesh.creation.extrude_polygon(Polygon(pts).buffer(0.6), 1.4)
-    m.apply_transform(T.rotation_matrix(-0.32, [0, 1, 0])); m.apply_transform(T.rotation_matrix(a, [0, 0, 1])); m.apply_translation([0, 0, 32.6]); return m
-cal = [leaf(a) for a in np.linspace(0, 2 * np.pi, 5, endpoint=False) + 0.3]
-cal.append(trimesh.creation.cylinder(radius=4.2, height=2.0, sections=48)); cal[-1].apply_translation([0, 0, 33.6])
-stem = trimesh.creation.cylinder(radius=1.6, height=6.0, sections=32); stem.apply_transform(T.rotation_matrix(0.25, [1, 0, 0])); stem.apply_translation([0, 0.6, 37.0])
-cal.append(stem)
+def top_z(rho): return zc + 16.8 * np.sqrt(max(1 - (rho / 18.5) ** 2, 0)) - 0.05 * 16.8 * np.exp(-(rho / 5.0) ** 2) * 0.9
+def leaf(a, rho=6.2):
+    """圆圆胖胖的叶子：扁椭球，贴着番茄顶面往下垂"""
+    m = trimesh.creation.icosphere(subdivisions=3, radius=1.0); m.apply_scale([6.0, 3.6, 1.3])
+    slope = (top_z(rho + 0.5) - top_z(rho - 0.5))
+    m.apply_transform(T.rotation_matrix(-np.arctan(slope), [0, 1, 0]))
+    m.apply_translation([rho, 0, top_z(rho) + 0.35]); m.apply_transform(T.rotation_matrix(a, [0, 0, 1])); return m
+cal = [leaf(a) for a in np.linspace(0, 2 * np.pi, 5, endpoint=False) + np.pi / 2]
+c0 = trimesh.creation.icosphere(subdivisions=3, radius=1.0); c0.apply_scale([4.2, 4.2, 2.0]); c0.apply_translation([0, 0, top_z(0) + 0.6]); cal.append(c0)
+stem = trimesh.creation.capsule(height=3.0, radius=1.9, count=[24, 12]); stem.apply_translation([0, 0, top_z(0) + 3.4]); cal.append(stem)
 green = U(cal)
 # 茎顶一个小圈穿钥匙圈（蒂头下面有暗扣卡住，拉不出来）
 loop = trimesh.creation.torus(major_radius=2.6, minor_radius=0.95, major_sections=48, minor_sections=16)
-loop.apply_transform(T.rotation_matrix(np.pi / 2, [1, 0, 0])); loop.apply_translation([0, 1.3, 41.6])
+loop.apply_transform(T.rotation_matrix(np.pi / 2, [1, 0, 0])); loop.apply_translation([0, 0, top_z(0) + 7.6])
 green2 = loop
 # 黑：眼睛 + 微笑；粉：腮红
 def ys(x, z, inset=0.35):
