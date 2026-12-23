@@ -20,7 +20,7 @@ def sector(r0, r1, a0, a1, n=24):
     return Polygon(np.vstack([np.column_stack([r1 * np.cos(t), r1 * np.sin(t)]), np.column_stack([r0 * np.cos(t[::-1]), r0 * np.sin(t[::-1])])]))
 
 A, C, ZC = 18.5, 16.8, 17.0
-ZT = 28.05                  # 番茄顶面（压平，蒂头盖住）
+ZT = 29.3                   # 顶口高度：番茄圆弧在 r=12.5 的位置（顶上不再压平，红绿交界是连续的圆弧）
 OPEN = 12.5                 # 顶部大开口（蒂头圆盘装进去）
 DISK_R, DISK_T = 12.25, 3.0
 HB = 12.3                   # 青轴座的孔
@@ -37,6 +37,7 @@ RES = 0.25
 def mc(f, o, res):
     f = np.pad(f, 1, constant_values=1.0); v, fa, _, _ = measure.marching_cubes(f, 0, spacing=(res,) * 3)
     m = trimesh.Trimesh(v + o - res, fa); m.merge_vertices(); m.update_faces(m.nondegenerate_faces())
+    if not m.is_watertight: m.fill_holes(); m.fix_normals()
     if m.volume < 0: m.invert()
     return m
 def simplify(m, tol):
@@ -45,10 +46,10 @@ def simplify(m, tol):
     t = M.to_mesh(); return trimesh.Trimesh(np.asarray(t.vert_properties)[:, :3], np.asarray(t.tri_verts))
 
 def body():
-    xs = np.arange(-20, 20, RES); zs = np.arange(-0.6, 29, RES)
+    xs = np.arange(-20, 20, RES); zs = np.arange(-0.6, 31, RES)
     X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij"); r = np.hypot(X, Y); th = np.arctan2(Y, X)
     aa = A * (1 - 0.012 * np.cos(6 * th) * np.clip(r / A, 0, 1))
-    fo = np.maximum.reduce([(np.sqrt((r / aa) ** 2 + ((Z - ZC) / C) ** 2) - 1) * min(A, C), Z - ZT, 0.8 - Z])   # 最底下 Ø10 小平底（挂着看不到）
+    fo = np.maximum.reduce([(np.sqrt((r / aa) ** 2 + ((Z - ZC) / C) ** 2) - 1) * min(A, C), 0.8 - Z, Z - (ZT + 0.35)])   # 最底下 Ø10 小平底（挂着看不到）
     cav = np.maximum(r - OPEN, (ZT - DISK_T - 0.3) - Z)                       # 蒂头圆盘的位置
     cav = np.minimum(cav, np.maximum(r - HB, 8.0 - Z))                         # 青轴座的直孔
     cav = np.minimum(cav, np.maximum.reduce([r - (10.0 + (Z - 5.7)), 5.0 - Z, Z - 8.2]))       # 下面 45° 收 + 平底
@@ -68,27 +69,29 @@ def calyx():
     d = prism(Point(0, 0).buffer(DISK_R, 128), z0, ZT + 0.01)
     d = D(d, prism(Point(0, 0).buffer(DISK_R + 1, 128).difference(Point(0, 0).buffer(OPEN - 1.0, 128)), ZT - 2.0, ZT - 1.0))   # 扭转槽
     for a in LUG_A: d = D(d, prism(sector(OPEN - 1.05, DISK_R + 1, a - 13, a + 13), z0 - 1, ZT - 1.0))                         # 入口缺口
-    # 上面：五片圆胖叶子 + 中间一团（平底贴在圆盘上）
-    xs = np.arange(-13, 13, 0.15); zs = np.arange(ZT - 0.3, ZT + 2.6, 0.15)
-    X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij"); f = None
-    def smin(a, b, k=1.2):
+    # 上面：接着番茄的圆弧做成圆顶（同一个曲面，红绿交界不会有台阶），五片圆胖叶子贴在圆顶上
+    xs = np.arange(-13.5, 13.5, 0.15); zs = np.arange(ZT - 1.2, ZC + C + 3.2, 0.15)
+    X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij"); r = np.hypot(X, Y); th = np.arctan2(Y, X)
+    aa = A * (1 - 0.012 * np.cos(6 * th) * np.clip(r / A, 0, 1))
+    dome = (np.sqrt((r / aa) ** 2 + ((Z - ZC) / C) ** 2) - 1) * min(A, C)
+    sz = lambda rr: ZC + C * np.sqrt(np.clip(1 - (rr / A) ** 2, 0, 1))          # 圆顶表面高度
+    def smin(a, b, k=1.0):
         h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
-    for k in range(6):
-        if k < 5:
-            ang = np.radians(90 + 72 * k); u = X * np.cos(ang) + Y * np.sin(ang) - 6.3; v = -X * np.sin(ang) + Y * np.cos(ang)
-            e = (np.sqrt((u / 5.4) ** 2 + (v / 3.7) ** 2 + ((Z - ZT) / 1.9) ** 2) - 1) * 1.9
-        else:
-            e = (np.sqrt((np.hypot(X, Y) / 6.8) ** 2 + ((Z - ZT) / 2.2) ** 2) - 1) * 2.2
-        f = e if f is None else smin(f, e)
-    f = np.maximum.reduce([f, ZT - 0.05 - Z, np.hypot(X, Y) - DISK_R])
+    f = dome
+    for k in range(5):
+        ang = np.radians(90 + 72 * k); u = X * np.cos(ang) + Y * np.sin(ang) - 6.4; v = -X * np.sin(ang) + Y * np.cos(ang)
+        zz = sz(6.4) + (u) * (-0.33)                                                 # 叶子顺着圆顶往下斜
+        f = smin(f, (np.sqrt((u / 5.0) ** 2 + (v / 3.6) ** 2 + ((Z - zz) / 1.5) ** 2) - 1) * 1.5)
+    f = smin(f, (np.sqrt((r / 6.4) ** 2 + ((Z - sz(0)) / 1.9) ** 2) - 1) * 1.9)
+    f = np.maximum.reduce([f, r - DISK_R, ZT - 1.0 - Z])
     lv = mc(f, np.array([xs[0], xs[0], zs[0]]), 0.15)
     m = U([d, lv])
-    return D(m, prism(Point(0, 0).buffer(HOLE, 64), z0 - 1, ZT + 5))
+    return D(m, prism(Point(0, 0).buffer(HOLE, 64), z0 - 1, ZT + 20))
 
 def button():
     prof = np.array([[0, MB], [RM, MB], [RM, MB + FT], [0, MB + FT]])
     fl = trimesh.creation.revolve(prof, sections=96)
-    top_z = ZT + 2.6
+    top_z = ZC + C + 1.6
     col = prism(Point(0, 0).buffer(BTN_R, 64), MB + FT - 0.01, top_z)
     dome = trimesh.creation.icosphere(subdivisions=3, radius=1.0); dome.apply_scale([BTN_R, BTN_R, 1.2]); dome.apply_translation([0, 0, top_z])
     stem = trimesh.creation.capsule(height=3.0, radius=1.9, count=[24, 12]); stem.apply_translation([0, 0, top_z + 2.8])
@@ -117,7 +120,7 @@ def vol(a, b):
 
 if __name__ == "__main__":
     print("ZP", round(ZP, 2), "switch bottom", round(ZP - 5, 2), "pins", round(ZP - 8.3, 2), "housing top", round(ZP + 6.6, 2))
-    b = simplify(body(), 0.06); h = holder(); cx = simplify(calyx(), 0.03); bt = button()
+    b = body(); b = next(x for x in (simplify(b, t) for t in (0.06, 0.05, 0.07, 0.04, 0.08, 0.03)) if x.is_volume); h = holder(); cx = simplify(calyx(), 0.03); bt = button()
     cl = turn(cx, 60)                                   # 扭好锁住的位置
     print("calyx(锁好)∩body", vol(cl, b), " calyx(入口位置)∩body", vol(cx, b), " holder∩body", vol(h, b))
     for nm, dz in (("rest", 0), ("pressed", -4.0)):
