@@ -53,7 +53,7 @@ def ears():
         u0 = sx * 8.5
         xs = np.arange(-7, 7, res); ts = np.arange(-3.5, 3.5, res); zs = np.arange(H - 3, H + 11, res)
         X, Tt, Z = np.meshgrid(xs, ts, zs, indexing="ij")
-        Xr = X * np.cos(-sx * 0.22) - (Z - H) * np.sin(-sx * 0.22); Zr = X * np.sin(-sx * 0.22) + (Z - H) * np.cos(-sx * 0.22)   # 往外歪一点
+        Xr = X * np.cos(sx * 0.3) - (Z - H) * np.sin(sx * 0.3); Zr = X * np.sin(sx * 0.3) + (Z - H) * np.cos(sx * 0.3)   # 往外歪一点
         d2 = (np.sqrt((Xr / 4.6) ** 2 + ((Zr - 3.0) / 7.0) ** 2) - 1) * 4.6
         d2 = np.maximum(d2, (H - 1.0) - Z)
         dt = np.abs(Tt) - 1.5; rr = 1.0
