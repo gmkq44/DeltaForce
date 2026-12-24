@@ -95,10 +95,16 @@ def inner_pot():
 
 def carrot_float():
     """密封空心浮子（打印出来就是空心的，里面封住空气）+ 细杆 + 胡萝卜头 + 叶子"""
-    FR = TR_IN - 0.6; L = FL; hb = L - 10.0
-    outer = rev([[0, 0], [FR, 0], [FR, 7.0], [1.3, 7.0 + FR - 1.3], [1.3, hb], [1.1, hb], [3.6, L - 1.3], [3.4, L - 0.3], [0, L]], 96)
+    # v2：浮子缩小到 Ø11.2（跟管壁留 1.4 mm 空隙，不会被水吸住），靠 3 条细筋导向（只有筋会碰到管壁）
+    FR = 5.6; L = FL; hb = L - 10.0
+    outer = rev([[0, 0], [FR, 0], [FR, 7.0], [1.1, 7.0 + FR - 1.1], [1.1, hb], [1.0, hb], [3.3, L - 1.3], [3.1, L - 0.3], [0, L]], 96)
     void = rev([[0, 0.8], [FR - 0.8, 0.8], [FR - 0.8, 6.8], [0.8, 6.8 + FR - 1.6], [0, 6.8 + FR - 1.6]], 96)
     body = D(outer, void)
+    ribs = []
+    for k in range(3):
+        rb = prism(box(FR - 0.4, -0.45, TR_IN - 0.75, 0.45), 1.0, 6.5); rb.apply_transform(T.rotation_matrix(k * 2 * np.pi / 3 + 0.5, [0, 0, 1])); ribs.append(rb)
+        # 杆子上也有 3 条筋，到胡萝卜头下面，防止倒向一边
+    body = U([body] + ribs)
     leaves = []
     for k in range(3):
         l = trimesh.creation.icosphere(subdivisions=3, radius=1); l.apply_scale([1.5, 0.8, 3.6])
@@ -134,7 +140,7 @@ if __name__ == "__main__":
     op = simp(outer_pot(), 0.05); ip = simp(inner_pot(), 0.03); cf = simp(carrot_float(), 0.02)
     mass, sink = float_check(cf)
     # 浮子的外体积（含空气）用来算吃水
-    solid = rev([[0, 0], [TR_IN - 0.6, 0], [TR_IN - 0.6, 7.0], [1.3, 7.0 + TR_IN - 1.9], [1.3, 22], [0, 22]], 96)
+    solid = rev([[0, 0], [5.6, 0], [5.6, 7.0], [1.1, 7.0 + 4.5], [1.1, 22], [0, 22]], 96)
     for z in np.linspace(0.2, 12, 119):
         if trimesh.intersections.slice_mesh_plane(solid, [0, 0, -1], [0, 0, z], cap=True).volume * 1e-3 >= mass: break
     print(f"float mass {mass:.2f} g, sinks {z:.1f} mm → floats when water > {FLOOR + z:.1f} mm; full water {WATER} → carrot rises {WATER - FLOOR - z:.1f} mm")
