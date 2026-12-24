@@ -93,33 +93,45 @@ def inner_pot():
         m = D(m, prism(w, IN_BOT + 2.5, IN_BOT + 3.5))
     return m
 
-FR, HF, CH = 6.2, float(os.environ.get('HF', 20.0)), 8.0   # 浮子半径、直筒高度、胡萝卜高度（管内径 14 不变）
+FR, HF, CH = 6.2, float(os.environ.get('HF', 20.0)), 9.4   # 浮子半径、直筒高度、胡萝卜高度（管内径 14 不变）
 
 def float_profile(off=0.0):
     sh = FR - 3.0
     return [[0, off], [FR - off, off], [FR - off, HF], [3.0 - off * 0.4, HF + sh]]
 
 def carrot_float():
-    """v3：大浮子（占满管子的密封空心筒，上面 45° 收口）+ 直接坐在上面的小胡萝卜。没有细杆。
-    3 条细筋导向，只有筋会碰到管壁。"""
-    top = HF + FR - 3.0
-    outer = rev(float_profile() + [[3.0, top], [3.5, top + CH - 1.3], [3.3, top + CH - 0.3], [0, top + CH]], 128)
+    """v4：占满管子的密封空心浮子 + 卡通胡萝卜（上胖下尖、圆顶、几道浅纹）+ 三片圆圆的卡通叶子。没有细杆。"""
+    z0 = HF + FR - 3.0                                   # 浮子收口的位置
+    body = [[2.6, z0], [3.2, z0 + 2.0], [4.1, z0 + 5.0], [4.6, z0 + 6.8], [4.6, z0 + 7.6], [4.2, z0 + 8.5], [3.2, z0 + 9.1], [1.6, z0 + CH], [0, z0 + CH]]
+    outer = rev(float_profile() + body, 128)
     void = rev([[0, 0.8], [FR - 0.8, 0.8], [FR - 0.8, HF - 0.2], [2.2, HF - 0.2 + FR - 3.0], [0, HF - 0.2 + FR - 3.0]], 128)
-    body = D(outer, void)
+    m = D(outer, void)
     ribs = []
     for k in range(3):
         rb = prism(box(FR - 0.4, -0.45, TR_IN - 0.45, 0.45), 1.0, HF - 1.0); rb.apply_transform(T.rotation_matrix(k * 2 * np.pi / 3 + 0.5, [0, 0, 1])); ribs.append(rb)
+    m = U([m] + ribs)
+    # 胡萝卜上的浅横纹：短短的弧，不是整圈，比较自然
+    rng = np.random.default_rng(7); cuts = []
+    for z, a0 in ((z0 + 2.6, 20), (z0 + 4.4, 170), (z0 + 6.0, 290)):
+        th = np.radians(np.linspace(a0, a0 + rng.uniform(50, 70), 14))
+        arc = trimesh.creation.cylinder(radius=0.35, height=1, sections=12)
+        for t in th:
+            seg = trimesh.creation.icosphere(subdivisions=1, radius=0.35); seg.apply_scale([1, 1, 0.7])
+            rr = np.interp(z, [p[1] for p in body], [p[0] for p in body])
+            seg.apply_translation([rr * np.cos(t), rr * np.sin(t), z]); cuts.append(seg)
+    m = D(m, U(cuts))
+    # 一小撮叶子：5 片圆头小叶（厚 1.2），从顶上散开（可以涂绿色）
     leaves = []
-    for k in range(3):
-        l = trimesh.creation.icosphere(subdivisions=3, radius=1); l.apply_scale([1.6, 0.8, 3.8])
-        l.apply_transform(T.rotation_matrix(0.3, [1, 0, 0])); l.apply_translation([0, 0.9, 3.3])
-        l.apply_transform(T.rotation_matrix(k * 2 * np.pi / 3, [0, 0, 1])); l.apply_translation([0, 0, top + CH - 0.9]); leaves.append(l)
-    m = U([body] + ribs + leaves)
-    for z in (top + 3.0, top + 5.5):      # 胡萝卜小横纹
-        ring = rev([[0, z - 0.25], [5, z - 0.25], [5, z + 0.25], [0, z + 0.25]], 64)
-        rz = 3.0 + (z - top) * 0.5 / (CH - 1.3) - 0.25
-        m = D(m, D(ring, rev([[0, z - 1], [rz, z - 1], [rz, z + 1], [0, z + 1]], 64)))
-    return m, top + CH
+    from shapely.geometry import Point as P
+    import shapely.ops as so
+    for k, (hgt, rad, tilt) in enumerate(((7.0, 1.7, 0.10), (5.8, 1.5, 0.45), (5.8, 1.5, 0.45), (5.2, 1.4, 0.55), (5.2, 1.4, 0.55))):
+        shp = so.unary_union([P(0, hgt).buffer(rad, 32), P(0, hgt - rad * 0.9).buffer(rad * 0.75, 24), P(0, 0).buffer(0.7, 16)]).convex_hull
+        lf = trimesh.creation.extrude_polygon(shp, 1.2); lf.apply_translation([0, 0, -0.6])
+        lf.apply_transform(T.rotation_matrix(np.pi / 2, [1, 0, 0]))
+        lf.apply_transform(T.rotation_matrix(-tilt, [0, 1, 0]))
+        lf.apply_transform(T.rotation_matrix(k * 2 * np.pi / 5 + 0.3, [0, 0, 1]))
+        lf.apply_translation([0, 0, z0 + CH - 0.8]); leaves.append(lf)
+    return U([m] + leaves), z0 + CH
 
 def float_check(f):
     PLA = 1.24e-3  # g/mm3
