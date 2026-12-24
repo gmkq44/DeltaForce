@@ -20,7 +20,7 @@ def rev(pts, n=160): return trimesh.creation.revolve(np.array(pts, float), secti
 R, H, WALL, FLOOR = 30.0, 44.0, 2.4, 2.4
 RI = R - WALL                         # 外盆内壁 27.6
 TA = np.radians(-125)                 # 胡萝卜管位置（前左）
-TR_IN, TR_OUT = 9.6, 11.0             # v3：管子加大，浮子可以做大
+TR_IN, TR_OUT = 7.0, 8.4              # 已经打印好的外盆尺寸，不能改
 TC = (RI - TR_OUT + 0.6)              # 管中心离圆心 20.2（管子跟外壁连在一起）
 TX, TY = TC * np.cos(TA), TC * np.sin(TA)
 WATER = 19.0                          # 满水高度（离桌面，内盆底泡水约 1.5 cm）
@@ -43,7 +43,7 @@ def outer_pot():
         tube = D(tube, prism(w, FLOOR - 1, FLOOR + 3.5))
     feet = []
     for k in range(4):
-        a = np.radians((35, 125, 180, 305)[k]); feet.append(prism(Point(15 * np.cos(a), 15 * np.sin(a)).buffer(2.5, 32), FLOOR - 0.5, IN_BOT))
+        a = np.radians(0 + 90 * k); feet.append(prism(Point(15 * np.cos(a), 15 * np.sin(a)).buffer(2.5, 32), FLOOR - 0.5, IN_BOT))
     return U([pot, tube, ears(), tail()] + feet)
 
 def ears():
@@ -93,14 +93,14 @@ def inner_pot():
         m = D(m, prism(w, IN_BOT + 2.5, IN_BOT + 3.5))
     return m
 
-FR, HF, CH = 8.8, 20.0, 9.0           # 浮子半径、浮子直筒高度、胡萝卜高度
+FR, HF, CH = 6.2, float(os.environ.get('HF', 20.0)), 8.0   # 浮子半径、直筒高度、胡萝卜高度（管内径 14 不变）
 
 def float_profile(off=0.0):
     sh = FR - 3.0
     return [[0, off], [FR - off, off], [FR - off, HF], [3.0 - off * 0.4, HF + sh]]
 
 def carrot_float():
-    """v3：大浮子（Ø17.6 × 2 cm 的密封空心筒，上面 45° 收口）+ 直接坐在上面的小胡萝卜。没有细杆。
+    """v3：大浮子（占满管子的密封空心筒，上面 45° 收口）+ 直接坐在上面的小胡萝卜。没有细杆。
     3 条细筋导向，只有筋会碰到管壁。"""
     top = HF + FR - 3.0
     outer = rev(float_profile() + [[3.0, top], [3.5, top + CH - 1.3], [3.3, top + CH - 0.3], [0, top + CH]], 128)
@@ -108,7 +108,7 @@ def carrot_float():
     body = D(outer, void)
     ribs = []
     for k in range(3):
-        rb = prism(box(FR - 0.4, -0.45, TR_IN - 0.4, 0.45), 1.0, HF - 1.0); rb.apply_transform(T.rotation_matrix(k * 2 * np.pi / 3 + 0.5, [0, 0, 1])); ribs.append(rb)
+        rb = prism(box(FR - 0.4, -0.45, TR_IN - 0.45, 0.45), 1.0, HF - 1.0); rb.apply_transform(T.rotation_matrix(k * 2 * np.pi / 3 + 0.5, [0, 0, 1])); ribs.append(rb)
     leaves = []
     for k in range(3):
         l = trimesh.creation.icosphere(subdivisions=3, radius=1); l.apply_scale([1.6, 0.8, 3.8])
