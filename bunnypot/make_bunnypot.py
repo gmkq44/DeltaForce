@@ -47,29 +47,29 @@ def outer_pot():
     return U([pot, tube, ears(), tail()] + feet)
 
 def ears():
-    """短短胖胖的圆耳朵：圆角厚片，竖直打印不用支撑；正面(朝盆中间)有 0.4 mm 浅凹，可以涂粉红"""
-    res = 0.15; out = []
+    """长兔耳：上面 1.2 cm 竖出盆边，下面 1.5 cm 贴着盆背当浮雕，跟盆壁大面积连在一起，不容易断。
+    耳朵稍微往后仰、往外张；正面（朝盆中间）有 0.4 mm 浅凹，可以涂粉红。竖直打印不用支撑。"""
+    res = 0.15; out = []; SPL, LEAN = 0.15, 0.12
     for sx in (-1, 1):
-        u0 = sx * 8.5
-        xs = np.arange(-7, 7, res); ts = np.arange(-3.5, 3.5, res); zs = np.arange(H - 3, H + 11, res)
+        u0 = sx * 10.0
+        xs = np.arange(-8, 8, res); ts = np.arange(-6, 6, res); zs = np.arange(H - 18, H + 14, res)
         X, Tt, Z = np.meshgrid(xs, ts, zs, indexing="ij")
-        Xr = X * np.cos(sx * 0.3) - (Z - H) * np.sin(sx * 0.3); Zr = X * np.sin(sx * 0.3) + (Z - H) * np.cos(sx * 0.3)   # 往外歪一点
-        d2 = (np.sqrt((Xr / 4.6) ** 2 + ((Zr - 3.0) / 7.0) ** 2) - 1) * 4.6
-        d2 = np.maximum(d2, (H - 1.0) - Z)
-        dt = np.abs(Tt) - 1.5; rr = 1.0
+        Xr = X * np.cos(sx * SPL) - (Z - H) * np.sin(sx * SPL); Zr = X * np.sin(sx * SPL) + (Z - H) * np.cos(sx * SPL)
+        tc = Tt - (Z - H) * np.tan(LEAN)
+        d2 = (np.sqrt((Xr / 4.6) ** 2 + ((Zr + 1.5) / 13.5) ** 2) - 1) * 4.6
+        dt = np.abs(tc) - 1.5; rr = 1.0
         f = np.hypot(np.maximum(d2 + rr, 0), np.maximum(dt + rr, 0)) + np.minimum(np.maximum(d2 + rr, dt + rr), 0) - rr
-        pink = np.maximum((np.sqrt((Xr / 2.7) ** 2 + ((Zr - 3.6) / 4.6) ** 2) - 1) * 2.7, np.abs(Tt + 1.5) - 0.4)
+        pink = np.maximum((np.sqrt((Xr / 2.6) ** 2 + ((Zr - 5.5) / 5.0) ** 2) - 1) * 2.6, np.abs(tc + 1.5) - 0.4)
         f = np.maximum(f, -pink)
         fp = np.pad(f, 1, constant_values=1.0); v, fa, _, _ = measure.marching_cubes(fp, 0, spacing=(res,) * 3)
         v += [xs[0] - res, ts[0] - res, zs[0] - res]
         m = trimesh.Trimesh(v, fa); m.merge_vertices(); m.update_faces(m.nondegenerate_faces())
         if m.volume < 0: m.invert()
-        # 放到盆后面：耳片的正面朝盆中心，厚度横跨盆壁
-        ang = np.arctan2(np.sqrt(R ** 2 - u0 ** 2), u0)
-        rc = RI + 1.5 + 0.2
-        M = T.rotation_matrix(ang - np.pi / 2, [0, 0, 1]); m.apply_transform(M)
+        ang = np.arctan2(np.sqrt(R ** 2 - u0 ** 2), u0); rc = 29.8
+        m.apply_transform(T.rotation_matrix(ang - np.pi / 2, [0, 0, 1]))
         m.apply_translation([rc * np.cos(ang), rc * np.sin(ang), 0]); out.append(m)
-    return U(out)
+    e = U(out)
+    return D(e, rev([[0, FLOOR], [RI, FLOOR], [RI, H + 0.01], [0, H + 0.01]]))    # 盆里面不留耳朵
 
 def tail():
     z = 20.0
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     def simp(m, tol):
         M = mf.Manifold(mf.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32))).simplify(tol)
         t = M.to_mesh(); r = trimesh.Trimesh(np.asarray(t.vert_properties)[:, :3], np.asarray(t.tri_verts)); return r if r.is_volume else m
-    op = simp(outer_pot(), 0.03); ip = simp(inner_pot(), 0.03); cf = simp(carrot_float(), 0.02)
+    op = simp(outer_pot(), 0.05); ip = simp(inner_pot(), 0.03); cf = simp(carrot_float(), 0.02)
     mass, sink = float_check(cf)
     # 浮子的外体积（含空气）用来算吃水
     solid = rev([[0, 0], [TR_IN - 0.6, 0], [TR_IN - 0.6, 7.0], [1.3, 7.0 + TR_IN - 1.9], [1.3, 22], [0, 22]], 96)
