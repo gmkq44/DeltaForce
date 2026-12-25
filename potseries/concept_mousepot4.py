@@ -70,29 +70,29 @@ def mc(field):
     v, f, _, _ = marching_cubes(np.pad(field, 1, constant_values=1.0), 0.0, spacing=(S, S, S))
     m = trimesh.Trimesh(v + np.array([xs[0], ys[0], zs[0]]) - S, f[:, ::-1]); m.merge_vertices(); return m
 FLOOR = 2.4; WMAX = 12.0; IN_BOT = 14.0; SOIL = H - 4.0
-TC = np.array([0.0, 15.0])                       # 浮标位置：盆后面
-DR, DT = 11.0, 4.0                               # 浮盘：半径 11，厚 4（很扁很宽 -> 浮力大、吃水浅）
-SR, GR = 2.6, 3.6                                # 蘑菇柄半径 / 导管内半径
+TC = np.array([0.0, 20.0])                       # 浮标位置：盆后面
+DR, DT = 9.5, 4.0                               # 浮盘：半径 11，厚 4（很扁很宽 -> 浮力大、吃水浅）
+SR, GR = 1.8, 2.5                                # 蘑菇柄半径 / 导管内半径
 # 内盆：跟老鼠身体同形，缩进 0.6 间隙，壁 1.6；中间一根细导管让蘑菇柄穿过
 cav = body + 3.0
 ip = np.maximum(np.maximum(cav, -(cav + 1.6)), np.maximum(IN_BOT - Z, Z - (H - 1.0)))
 ip = np.minimum(ip, np.maximum(np.maximum(cav, np.abs(Z - IN_BOT - 0.8) - 0.8), 0))   # 内盆底
 rr = np.sqrt((X - TC[0]) ** 2 + (Y - TC[1]) ** 2)
-guide = np.maximum(np.maximum(rr - (GR + 1.2), -(rr - GR)), np.maximum(IN_BOT - Z, Z - SOIL))
+guide = np.maximum(np.maximum(rr - (GR + 1.0), -(rr - GR)), np.maximum(IN_BOT - Z, Z - SOIL))
 ip = np.minimum(ip, guide); ip = np.maximum(ip, -np.maximum(rr - GR, np.abs(Z - 20) - 30))
 for px, py in ((-12, -6), (12, -6), (0, -20)):     # 3 只脚，站在外盆底上，避开浮盘
     ip = np.minimum(ip, np.maximum(np.sqrt((X - px) ** 2 + (Y - py) ** 2) - 2.2, np.maximum(FLOOR - Z, Z - IN_BOT - 0.5)))
 inpot = mc(ip)
 wick = trimesh.creation.cylinder(radius=1.4, segment=[[-6, -10, FLOOR + 0.3], [-6, -10, SOIL - 3]], sections=10)
 water = {k: mc(np.maximum(body + 2.45, np.maximum(FLOOR - Z, Z - w))) for k, w in ((1, WMAX), (0, FLOOR + 1.2))}
-soil = mc(np.maximum(np.maximum(cav + 1.65, np.maximum(IN_BOT + 1.6 - Z, Z - SOIL)), -(rr - (GR + 1.25))))
+soil = mc(np.maximum(np.maximum(cav + 1.65, np.maximum(IN_BOT + 1.6 - Z, Z - SOIL)), -(rr - (GR + 1.05))))
 def mushroom(lift):
     zb = FLOOR + lift
     disk = trimesh.creation.cylinder(radius=DR, height=DT, sections=64); disk.apply_translation([TC[0], TC[1], zb + DT / 2])
     stem_top = SOIL + 0.6 + lift
     stem = trimesh.creation.cylinder(radius=SR, segment=[[TC[0], TC[1], zb + DT - 0.5], [TC[0], TC[1], stem_top + 1.5]], sections=32)
-    cap = icos([7.0, 7.0, 5.0], [TC[0], TC[1], stem_top + 0.5]); cap = trimesh.intersections.slice_mesh_plane(cap, [0, 0, 1], [0, 0, stem_top + 0.5], cap=True)
-    dots = [icos([1.2, 1.2, 0.5], [TC[0] + 4.6 * np.cos(t), TC[1] + 4.6 * np.sin(t), stem_top + 0.5 + 3.3]) for t in np.linspace(0, 2 * np.pi, 6, endpoint=False)] + [icos([1.3, 1.3, 0.6], [TC[0], TC[1], stem_top + 5.4])]
+    cap = icos([4.4, 4.4, 3.2], [TC[0], TC[1], stem_top + 0.5]); cap = trimesh.intersections.slice_mesh_plane(cap, [0, 0, 1], [0, 0, stem_top + 0.5], cap=True)
+    dots = [icos([0.8, 0.8, 0.35], [TC[0] + 2.9 * np.cos(t), TC[1] + 2.9 * np.sin(t), stem_top + 0.5 + 2.15]) for t in np.linspace(0, 2 * np.pi, 5, endpoint=False)] + [icos([0.85, 0.85, 0.4], [TC[0], TC[1], stem_top + 3.55])]
     return [(trimesh.util.concatenate([disk, stem]), 0xF3EEE4, 0.5), (cap, 0xD8352E, 0.45), (dots, 0xFFFFFF, 0.5)]
 pinks = []
 for c, n in EARS:
@@ -120,6 +120,6 @@ save("full", LIFT, [55, -135, 75], [0, 0, 18]); save("empty", 0.0, [55, -135, 75
 save("cutfull", LIFT, [-115, 4, 24], [0, 0, 18], True); save("cutempty", 0.0, [-115, 4, 24], [0, 0, 18], True)
 # 浮力估算
 vol_disk = np.pi * DR ** 2 * DT; shell = np.pi * DR ** 2 * 0.8 * 2 + 2 * np.pi * DR * DT * 0.8
-mass = (shell + np.pi * SR ** 2 * (SOIL - FLOOR - DT) * 0.35 + 2 / 3 * np.pi * 49 * 5 * 0.3) * 1.24e-3
+mass = (shell + np.pi * SR ** 2 * (SOIL - FLOOR - DT) * 0.6 + 2 / 3 * np.pi * 4.4 ** 2 * 3.2 * 0.4) * 1.24e-3
 sink = mass / (np.pi * DR ** 2 * 1e-3)
 print(f"float mass {mass:.2f} g, sinks {sink:.1f} mm, rises at full water {WMAX - FLOOR - sink:.1f} mm (disk top {FLOOR + WMAX - FLOOR - sink + DT:.1f} < inner floor {IN_BOT})")
