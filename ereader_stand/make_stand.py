@@ -23,16 +23,19 @@ TILT = np.radians(E("TILT", 8.0)); t = np.tan(TILT)
 FLOOR = 3.0
 TY0, TY1 = 4.0, 4.0 + DEV_T + 3.0                 # 托槽内 前/后（槽底处）
 RIM = 4.0                                         # 围边厚
-BACK_T, BACK_H = E("BACK_T", 17.0), 23.0                       # 靠背厚、高
+BACK_T, BACK_H = E("BACK_T", 18.5), 23.0                       # 靠背厚、高
 BW, BD, BH = 2 * (HX + RIM) + 2.0, E("BD", 52.0), E("BH", 5.5)      # 底板 76.4 × 50 × 5.5
 BAR_R = E("BAR_D", 8.0) / 2 + 0.4; BAR_L = E("BAR_L", 31.0) + 1.0
-PLUG_W, PLUG_H = 13.0, 8.0; NOTCH_W = E("NOTCH_W", 22.0)
+PLUG_W, PLUG_H = 12.0, 8.0; NOTCH_W = E("NOTCH_W", 33.0)   # v8：缺口跟充电头圆条一样宽，前面不会留下 1 mm 薄墙
 S = float(os.environ.get("RES", 0.3))
 xs = np.arange(-42, 42, S); ys = np.arange(-4, BD + 6, S); zs = np.arange(-1, 30, S)
 X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
 def back_face_y(z): return TY1 + (z - FLOOR) * t
-BAR_Z = BACK_H - BAR_R - 0.2
-BAR_Y = back_face_y(BAR_Z) + BAR_R - 1.2
+# v8：照片量出来（以托槽内宽 70.4 mm 为比例）：触点模块底边离槽底约 3 mm，触点中心约 7.6 mm，圆条中心约 13.4 mm
+PIN_Z = FLOOR + E("PIN_H", 7.6)                    # 触点中心高度
+MOD_BOT = FLOOR + E("MOD_BOT", 2.0)                # U 缺口底（比触点模块底边再低 1 mm）
+BAR_Z = FLOOR + E("BAR_H", 13.4)
+BAR_Y = back_face_y(BAR_Z) + 1.5 + BAR_R           # 圆条比后壁面往后缩 1.5 mm，触点模块在前面垂下来
 def body_sdf():
     slab = extrude_round(rrect2(X, Y, 0, BD / 2, BW / 2, BD / 2, 14), Z, -2, BH, 2.5)
     # 托槽外围：圆角矩形环，前面矮(11)、往后渐高接到靠背；顶边全圆
@@ -61,9 +64,14 @@ def stand():
     bar = trimesh.creation.cylinder(radius=BAR_R, height=BAR_L, sections=48)
     bar.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); bar.apply_translation([0, BAR_Y, BAR_Z])
     above = trimesh.creation.box([BAR_L, 2 * BAR_R, 20]); above.apply_translation([0, BAR_Y, BAR_Z + 10])
-    notch = trimesh.creation.box([NOTCH_W, BAR_Y - TY1 + 4, 40]); notch.apply_translation([0, (TY1 + BAR_Y) / 2 - 1, BAR_Z - 5.0 + 20])
-    plug = trimesh.creation.box([BW, PLUG_W, PLUG_H + 20]); plug.apply_translation([BAR_L / 2 + BW / 2 - 0.5, BAR_Y, BAR_Z - PLUG_H / 2 + (PLUG_H + 20) / 2])
-    m = D(m, U([bar, above, notch, plug]))
+    ny0, ny1 = TY1 - 3, BAR_Y + BAR_R
+    notch = trimesh.creation.box([NOTCH_W, ny1 - ny0, 40]); notch.apply_translation([0, (ny0 + ny1) / 2, MOD_BOT + 20])
+    # 插头槽：从托槽后壁一直开到圆条后面（前面不留薄墙，像原装那样插头坐在后墙右上角的凹位里）
+    py0, py1 = TY1 - 3, BAR_Y + 6.0
+    plug = trimesh.creation.box([BW, py1 - py0, PLUG_H + 20]); plug.apply_translation([BAR_L / 2 + BW / 2 - 0.5, (py0 + py1) / 2, BAR_Z - PLUG_H / 2 + (PLUG_H + 20) / 2])
+    # 线槽出口：把出口后面那片越来越薄的尖角整块切掉，留一个平的端面
+    tip = trimesh.creation.box([20, 12, 40]); tip.apply_translation([BW / 2 - 4.5 + 10, BAR_Y + 6.0, BAR_Z - PLUG_H / 2 + 20])
+    m = D(m, U([bar, above, notch, plug, tip]))
     # 底下配重仓：4 格（隔筋让顶面跨度只有 ~14 mm，不用支撑），放钢垫片 / 螺母 / 硬币，再用胶带或防滑垫封住
     W_Y0, W_Y1, W_H = 22.0, BD - 6.0, 5.0
     if os.environ.get("POCKET", "0") == "1":
@@ -80,8 +88,9 @@ def device():
     b.apply_transform(trimesh.transformations.rotation_matrix(-TILT, [1, 0, 0])); b.apply_translation([0, TY1 - 1.0, FLOOR + 0.05]); return b
 def adapter():
     bar = trimesh.creation.cylinder(radius=4.0, height=31, sections=48); bar.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); bar.apply_translation([0, BAR_Y, BAR_Z])
-    face = trimesh.creation.box([18.5, 3, 6.5]); face.apply_translation([0, BAR_Y - 4.0, BAR_Z - 1.5])
-    plug = trimesh.creation.box([18, 12, 7]); plug.apply_translation([15.5 + 9, BAR_Y, BAR_Z - 0.5])
+    fy = back_face_y(PIN_Z) + 0.3; dep = BAR_Y - fy
+    face = trimesh.creation.box([18.5, dep, BAR_Z - (MOD_BOT + 1.0)]); face.apply_translation([0, fy + dep / 2, (BAR_Z + MOD_BOT + 1.0) / 2])
+    plug = trimesh.creation.box([18, 11, 7]); plug.apply_translation([15.5 + 9, BAR_Y, BAR_Z - 0.5])
     return [U([bar, face]), plug]
 if __name__ == "__main__":
     s = stand(); nn = s.face_normals; c = s.triangles_center
@@ -96,6 +105,6 @@ if __name__ == "__main__":
     for nm, mw in (("不放配重", 0), ("放钢垫片/螺母约 60% 填满", pv * 7.85e-3 * 0.6)):
         Mr = m_st * (yb - cs[1]) + 72 * (yb - cd[1]) + mw * (yb - (BD - 6 + 22) / 2)
         print(f"{nm}: 底座 {m_st:.0f} g + 配重 {mw:.0f} g → 点屏幕中间(高 60) 要 {Mr / 60:.0f} g力、点屏幕顶(高 105) 要 {Mr / 105:.0f} g力 才会往后翻")
-    print(f"触点中心离阅读器底边 ≈ {BAR_Z - 1.5 - FLOOR:.1f} mm；CG y {dv.center_mass[1]:.1f}")
+    print(f"触点中心离阅读器底边 ≈ {PIN_Z - FLOOR:.1f} mm，U 缺口底离槽底 {MOD_BOT - FLOOR:.1f} mm；CG y {dv.center_mass[1]:.1f}")
     sp = "/tmp/claude-0/s/864081222298/scratchpad/"
     dv.export(sp + "x4dev.stl"); ad[0].export(sp + "x4ad.stl"); ad[1].export(sp + "x4plug.stl")
