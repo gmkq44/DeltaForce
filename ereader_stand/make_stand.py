@@ -24,11 +24,11 @@ FLOOR = 3.0
 TY0, TY1 = 4.0, 4.0 + DEV_T + 3.0                 # 托槽内 前/后（槽底处）
 RIM = 3.0                                         # 围边厚
 BACK_T, BACK_H = 12.0, 23.0                       # 靠背厚、高
-BW, BD, BH = 2 * (HX + RIM) + 2.0, 50.0, 5.5      # 底板 76.4 × 50 × 5.5
+BW, BD, BH = 2 * (HX + RIM) + 2.0, E("BD", 62.0), 7.0      # 底板 76.4 × 50 × 5.5
 BAR_R = E("BAR_D", 8.0) / 2 + 0.4; BAR_L = E("BAR_L", 31.0) + 1.0
 PLUG_W, PLUG_H = 13.0, 8.0; NOTCH_W = E("NOTCH_W", 22.0)
 S = float(os.environ.get("RES", 0.3))
-xs = np.arange(-42, 42, S); ys = np.arange(-4, 56, S); zs = np.arange(-1, 30, S)
+xs = np.arange(-42, 42, S); ys = np.arange(-4, BD + 6, S); zs = np.arange(-1, 30, S)
 X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
 def back_face_y(z): return TY1 + (z - FLOOR) * t
 BAR_Z = BACK_H - BAR_R - 0.2
@@ -64,9 +64,13 @@ def stand():
     notch = trimesh.creation.box([NOTCH_W, BAR_Y - TY1 + 4, 40]); notch.apply_translation([0, (TY1 + BAR_Y) / 2 - 1, BAR_Z - 5.0 + 20])
     plug = trimesh.creation.box([BW, PLUG_W, PLUG_H + 20]); plug.apply_translation([BAR_L / 2 + BW / 2 - 0.5, BAR_Y, BAR_Z - PLUG_H / 2 + (PLUG_H + 20) / 2])
     m = D(m, U([bar, above, notch, plug]))
-    for x in (-27, 27):
-        for y in (12, BD - 10):
-            m = D(m, trimesh.creation.cylinder(radius=5.2, height=1.6, sections=48).apply_translation([x, y, 0]))
+    # 底下配重仓：4 格（隔筋让顶面跨度只有 ~14 mm，不用支撑），放钢垫片 / 螺母 / 硬币，再用胶带或防滑垫封住
+    W_Y0, W_Y1, W_H = 22.0, BD - 6.0, 5.0
+    pocket = trimesh.creation.box([60, W_Y1 - W_Y0, 2 * W_H]); pocket.apply_translation([0, (W_Y0 + W_Y1) / 2, 0])
+    ribs = [trimesh.creation.box([1.2, W_Y1 - W_Y0 + 2, 2 * W_H + 2]).apply_translation([x, (W_Y0 + W_Y1) / 2, 0]) for x in (-15, 0, 15)]
+    m = D(m, D(pocket, U(ribs)))
+    for x in (-27, 27):                                     # 前面两个防滑垫凹位
+        m = D(m, trimesh.creation.cylinder(radius=5.2, height=1.2, sections=48).apply_translation([x, 8, 0]))
     M = mf.Manifold(mf.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32))).simplify(float(os.environ.get("TOL", 0.03)))
     tm = M.to_mesh(); r = trimesh.Trimesh(np.asarray(tm.vert_properties)[:, :3], np.asarray(tm.tri_verts))
     return r if r.is_volume else m
@@ -85,6 +89,12 @@ if __name__ == "__main__":
     dv = device(); ad = adapter()
     print(s.is_watertight, s.extents.round(1), "overhang", round(ov, 1), os.path.getsize(p) // 1024, "KB")
     print("dev∩stand", round(I(dv, s).volume, 2), "adapter∩stand", round(I(ad[0], s).volume, 2), "plug∩stand", round(I(ad[1], s).volume, 2))
+    # 稳定性：点屏幕时往后翻倒需要多大的力
+    V, A = s.volume, s.area; m_st = (A * 0.8 + (V - A * 0.8) * 0.3) * 1.24e-3; cs = s.center_mass; cd = dv.center_mass; yb = s.bounds[1][1]
+    pv = (60 - 3.6) * (BD - 6 - 22) * 5.0
+    for nm, mw in (("不放配重", 0), ("放钢垫片/螺母约 60% 填满", pv * 7.85e-3 * 0.6)):
+        Mr = m_st * (yb - cs[1]) + 72 * (yb - cd[1]) + mw * (yb - (BD - 6 + 22) / 2)
+        print(f"{nm}: 底座 {m_st:.0f} g + 配重 {mw:.0f} g → 点屏幕中间(高 60) 要 {Mr / 60:.0f} g力、点屏幕顶(高 105) 要 {Mr / 105:.0f} g力 才会往后翻")
     print(f"触点中心离阅读器底边 ≈ {BAR_Z - 1.5 - FLOOR:.1f} mm；CG y {dv.center_mass[1]:.1f}")
     sp = "/tmp/claude-0/s/864081222298/scratchpad/"
     dv.export(sp + "x4dev.stl"); ad[0].export(sp + "x4ad.stl"); ad[1].export(sp + "x4plug.stl")
