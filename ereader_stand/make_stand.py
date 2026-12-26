@@ -22,9 +22,9 @@ SW = DEV_W + 1.4; HX = SW / 2                     # 托槽内半宽 35.2
 TILT = np.radians(E("TILT", 8.0)); t = np.tan(TILT)
 FLOOR = 3.0
 TY0, TY1 = 4.0, 4.0 + DEV_T + 3.0                 # 托槽内 前/后（槽底处）
-RIM = 3.0                                         # 围边厚
-BACK_T, BACK_H = 12.0, 23.0                       # 靠背厚、高
-BW, BD, BH = 2 * (HX + RIM) + 2.0, E("BD", 62.0), 7.0      # 底板 76.4 × 50 × 5.5
+RIM = 4.0                                         # 围边厚
+BACK_T, BACK_H = E("BACK_T", 17.0), 23.0                       # 靠背厚、高
+BW, BD, BH = 2 * (HX + RIM) + 2.0, E("BD", 52.0), E("BH", 5.5)      # 底板 76.4 × 50 × 5.5
 BAR_R = E("BAR_D", 8.0) / 2 + 0.4; BAR_L = E("BAR_L", 31.0) + 1.0
 PLUG_W, PLUG_H = 13.0, 8.0; NOTCH_W = E("NOTCH_W", 22.0)
 S = float(os.environ.get("RES", 0.3))
@@ -42,7 +42,7 @@ def body_sdf():
     ztop = 11.0 + (BACK_H - 11.0) * s
     side_dip = 1.5 * np.clip(1 - np.abs(X) / HX, 0, 1) ** 2 * (1 - s)        # 前沿中间稍微低一点
     ztop = ztop - side_dip
-    cup = np.hypot(np.maximum(outer2 + 3, 0), np.maximum(Z - ztop + 3, 0)) + np.minimum(np.maximum(outer2 + 3, Z - ztop + 3), 0) - 3   # 顶边圆角 3
+    cup = np.hypot(np.maximum(outer2 + 2, 0), np.maximum(Z - ztop + 2, 0)) + np.minimum(np.maximum(outer2 + 2, Z - ztop + 2), 0) - 2   # 顶边圆角 2
     cup = np.maximum(cup, -Z - 2)
     b = smin(slab, cup, 6.0)                                                  # 跟底板圆滑接起来
     # 托槽内腔（后壁后仰 8°），内角圆角 2
@@ -66,9 +66,10 @@ def stand():
     m = D(m, U([bar, above, notch, plug]))
     # 底下配重仓：4 格（隔筋让顶面跨度只有 ~14 mm，不用支撑），放钢垫片 / 螺母 / 硬币，再用胶带或防滑垫封住
     W_Y0, W_Y1, W_H = 22.0, BD - 6.0, 5.0
-    pocket = trimesh.creation.box([60, W_Y1 - W_Y0, 2 * W_H]); pocket.apply_translation([0, (W_Y0 + W_Y1) / 2, 0])
-    ribs = [trimesh.creation.box([1.2, W_Y1 - W_Y0 + 2, 2 * W_H + 2]).apply_translation([x, (W_Y0 + W_Y1) / 2, 0]) for x in (-15, 0, 15)]
-    m = D(m, D(pocket, U(ribs)))
+    if os.environ.get("POCKET", "0") == "1":
+        pocket = trimesh.creation.box([60, W_Y1 - W_Y0, 2 * W_H]); pocket.apply_translation([0, (W_Y0 + W_Y1) / 2, 0])
+        ribs = [trimesh.creation.box([1.2, W_Y1 - W_Y0 + 2, 2 * W_H + 2]).apply_translation([x, (W_Y0 + W_Y1) / 2, 0]) for x in (-15, 0, 15)]
+        m = D(m, D(pocket, U(ribs)))
     for x in (-27, 27):                                     # 前面两个防滑垫凹位
         m = D(m, trimesh.creation.cylinder(radius=5.2, height=1.2, sections=48).apply_translation([x, 8, 0]))
     M = mf.Manifold(mf.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32))).simplify(float(os.environ.get("TOL", 0.03)))
