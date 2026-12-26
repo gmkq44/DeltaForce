@@ -86,7 +86,9 @@ def outer_pot():
 
 POSTS = ((-12, -6), (12, -6), (0, -20))
 def inner_pot():
-    cav = body + WALL + GAP
+    # v2：外盆中间鼓、盆口收窄，所以内盆必须按「盆口」的形状做成直筒，才能从盆口放进去
+    sc_top = 1.0 - 0.12 * ((H - 16) / 18.0) ** 2
+    cav = plan(X / sc_top, Y / sc_top) * sc_top + WALL + GAP + 0.3 + 0 * Z
     shell = np.maximum(np.maximum(cav, -(cav + IWALL)), np.maximum(IN_BOT - Z, Z - (H - 0.5)))
     floor = np.maximum(cav, np.maximum(IN_BOT - Z, Z - (IN_BOT + 1.6)))
     m = mc(np.minimum(shell, floor))
@@ -117,7 +119,19 @@ def mushroom_cap():
     cap = U([cap, cyl(CAP_R - 0.5, 0, 1.0, n=64), rim])
     return D(cap, cyl(SOCK, -1, 2.4, n=48))                 # 插孔深 2.4 mm
 
-if __name__ == "__main__":
+if __name__ == "__main__" and os.environ.get("INNER_ONLY") == "1":
+    op = trimesh.load(os.path.join(HERE, "mouse_outer_pot_PETG.stl"))     # 已打印，不改
+    ip = simp(inner_pot(), 0.1); ip.apply_translation([0, 0, IN_BOT - ip.bounds[0][2]])
+    bad = []
+    for dz in np.arange(0, H, 1.0):                                         # 从盆口一路往下放，检查会不会卡
+        t = ip.copy(); t.apply_translation([0, 0, dz]); v = I(op, t).volume
+        if v > 0.5: bad.append((round(dz, 1), round(v, 1)))
+    print("insert path collisions:", bad[:5] or "none")
+    fl = float_disk(); fl.apply_translation([TC[0], TC[1], FLOOR + 0.05]); print("disk∩inner", round(I(ip, fl).volume, 2))
+    ipd = ip.copy(); ipd.apply_translation([0, 0, -ipd.bounds[0][2]])
+    p = os.path.join(HERE, "mouse_inner_pot_v2_PETG.stl"); ipd.export(p)
+    print("inner v2", ipd.is_watertight, ipd.extents.round(1), os.path.getsize(p) // 1024, "KB")
+elif __name__ == "__main__":
     op = simp(outer_pot(), float(os.environ.get("TO", 0.15))); ip = simp(inner_pot(), float(os.environ.get("TI", 0.1))); fd = float_disk(); mc_ = mushroom_cap()
     # 浮力
     mass_pla = (fd.volume + mc_.volume) * 1.24e-3
