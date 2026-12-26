@@ -85,7 +85,7 @@ def adapter():
 if __name__ == "__main__":
     s = stand(); nn = s.face_normals; c = s.triangles_center
     ov = s.area_faces[(nn[:, 2] < -0.72) & (c[:, 2] > 2.2)].sum()
-    p = os.path.join(HERE, "x4pro_stand.stl"); s.export(p)
+    p = os.path.join(HERE, f"x4pro_stand_v{os.environ.get("VER", "6")}.stl"); s.export(p)
     dv = device(); ad = adapter()
     print(s.is_watertight, s.extents.round(1), "overhang", round(ov, 1), os.path.getsize(p) // 1024, "KB")
     print("dev∩stand", round(I(dv, s).volume, 2), "adapter∩stand", round(I(ad[0], s).volume, 2), "plug∩stand", round(I(ad[1], s).volume, 2))
