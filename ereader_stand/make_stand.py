@@ -1,72 +1,78 @@
-"""X4 Pro 阅读器底座 v4：照原装照片（含磁吸充电头的样子）。
-- 前面托槽：阅读器几乎直立（后仰 8°），底边站在槽底；前沿中间低、两端高。
-- 后墙顶部一条横槽：磁吸充电头（金属圆条 ≈ Ø8 × 31）横躺在里面，触点面朝前、从后墙中间的 U 形缺口露出来，贴住阅读器背面的触点。
-- USB-C 插头从充电头右端插入，线沿后墙顶的槽从右边出去。
-所有尺寸从照片估算，可用环境变量调整。"""
+"""X4 Pro 阅读器底座 v5：圆润版（照原装的感觉）。
+- 低矮圆角底板；一圈圆边的托槽围住阅读器底部；后面一个圆鼓鼓的靠背，跟底板圆滑接在一起。
+- 磁吸充电头横躺在靠背顶的槽里，触点从 U 缺口朝前露出；USB-C 线从右边出去。"""
 import os, numpy as np, trimesh
-from shapely.geometry import Polygon, box
+from skimage.measure import marching_cubes
+import manifold3d as mf
 HERE = os.path.dirname(os.path.abspath(__file__))
 E = lambda k, v: float(os.environ.get(k, v))
 U = lambda ms: trimesh.boolean.union(ms, engine="manifold")
 D = lambda a, b: trimesh.boolean.difference([a, b], engine="manifold")
 I = lambda a, b: trimesh.boolean.intersection([a, b], engine="manifold")
+def smin(a, b, k): h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
+def rrect2(x, y, cx, cy, hx, hy, r):
+    qx = np.abs(x - cx) - hx + r; qy = np.abs(y - cy) - hy + r
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+def extrude_round(d2, z, z0, z1, r):
+    """2D 距离场 d2 沿 z 拉伸，上下边圆角 r。"""
+    qx = d2 + r; qz = np.abs(z - (z0 + z1) / 2) - (z1 - z0) / 2 + r
+    return np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - r
 DEV_W, DEV_H, DEV_T = 69.0, 111.0, 5.95
-SW = DEV_W + 1.4                         # 托槽内宽
-TILT = np.radians(E("TILT", 8.0))
-BW, BD = SW + 2 * 3.5, E("BD", 64.0)     # 外宽 77.4，深 64
-TOP = E("TOP", 21.0)                     # 后平台高
-FLOOR = 3.0                              # 槽底
-FY0 = 3.0                                # 前壁厚
-TRAY_D = DEV_T + 4.0                     # 托槽前后（槽底处）
-FRONT_LO, FRONT_HI = 10.0, 15.0          # 前沿中间 / 两端高度
-# 磁吸充电头（照片估算）
-BAR_R = E("BAR_D", 8.0) / 2 + 0.4        # 圆条半径（含间隙）
-BAR_L = E("BAR_L", 31.0) + 1.0           # 圆条长
-PLUG_W, PLUG_H = 13.0, 8.0               # USB-C 插头槽 宽 × 高
-NOTCH_W = E("NOTCH_W", 22.0)             # 后墙 U 缺口宽（触点面露出）
-def side_prism(poly_yz, x0, x1):
-    m = trimesh.creation.extrude_polygon(poly_yz, x1 - x0)
-    m.apply_transform(np.array([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)); return m
-def front_prism(poly_xz, y0, y1):
-    m = trimesh.creation.extrude_polygon(poly_xz, y1 - y0)
-    m.apply_transform(np.array([[1, 0, 0, 0], [0, 0, 1, y0], [0, 1, 0, 0], [0, 0, 0, 1]], float)); return m
-def rr(w, d, r, y0=0.0): return box(-w / 2, y0, w / 2, y0 + d).buffer(-r).buffer(r, 48)
-t = np.tan(TILT)
-BACK_Y = FY0 + TRAY_D                    # 托槽后壁（槽底处）
-def back_face_y(z): return BACK_Y + (z - FLOOR) * t
-BAR_Z = TOP - BAR_R + 0.6                # 圆条中心高度（顶面略低于平台）
-BAR_Y = back_face_y(BAR_Z) + BAR_R - 1.2 # 圆条前缘比后壁突出 1.2 mm（触点面贴住阅读器）
+SW = DEV_W + 1.4; HX = SW / 2                     # 托槽内半宽 35.2
+TILT = np.radians(E("TILT", 8.0)); t = np.tan(TILT)
+FLOOR = 3.0
+TY0, TY1 = 4.0, 4.0 + DEV_T + 3.0                 # 托槽内 前/后（槽底处）
+RIM = 3.0                                         # 围边厚
+BACK_T, BACK_H = 12.0, 23.0                       # 靠背厚、高
+BW, BD, BH = 2 * (HX + RIM) + 2.0, 50.0, 5.5      # 底板 76.4 × 50 × 5.5
+BAR_R = E("BAR_D", 8.0) / 2 + 0.4; BAR_L = E("BAR_L", 31.0) + 1.0
+PLUG_W, PLUG_H = 13.0, 8.0; NOTCH_W = E("NOTCH_W", 22.0)
+S = float(os.environ.get("RES", 0.3))
+xs = np.arange(-42, 42, S); ys = np.arange(-4, 56, S); zs = np.arange(-1, 30, S)
+X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+def back_face_y(z): return TY1 + (z - FLOOR) * t
+BAR_Z = BACK_H - BAR_R - 0.2
+BAR_Y = back_face_y(BAR_Z) + BAR_R - 1.2
+def body_sdf():
+    slab = extrude_round(rrect2(X, Y, 0, BD / 2, BW / 2, BD / 2, 14), Z, -2, BH, 2.5)
+    # 托槽外围：圆角矩形环，前面矮(11)、往后渐高接到靠背；顶边全圆
+    oy0, oy1 = TY0 - RIM, TY1 + BACK_T
+    outer2 = rrect2(X, Y, 0, (oy0 + oy1) / 2, HX + RIM, (oy1 - oy0) / 2, 8)
+    s = np.clip((Y - (TY0 + 2)) / (TY1 + 3 - (TY0 + 2)), 0, 1); s = s * s * (3 - 2 * s)
+    ztop = 11.0 + (BACK_H - 11.0) * s
+    side_dip = 1.5 * np.clip(1 - np.abs(X) / HX, 0, 1) ** 2 * (1 - s)        # 前沿中间稍微低一点
+    ztop = ztop - side_dip
+    cup = np.hypot(np.maximum(outer2 + 3, 0), np.maximum(Z - ztop + 3, 0)) + np.minimum(np.maximum(outer2 + 3, Z - ztop + 3), 0) - 3   # 顶边圆角 3
+    cup = np.maximum(cup, -Z - 2)
+    b = smin(slab, cup, 6.0)                                                  # 跟底板圆滑接起来
+    # 托槽内腔（后壁后仰 8°），内角圆角 2
+    yy = Y - np.maximum(Z - FLOOR, 0) * t
+    cav = np.maximum(rrect2(X, yy, 0, (TY0 + TY1) / 2, HX, (TY1 - TY0) / 2, 2.0), FLOOR - Z)
+    return np.maximum(np.maximum(b, -cav), -Z)
 def stand():
-    c = 1.5
-    prof = Polygon([(0, 0), (BD, 0), (BD, TOP - c), (BD - c, TOP), (0 + c, TOP), (0, TOP - c)])
-    body = I(side_prism(prof, -BW / 2, BW / 2), trimesh.creation.extrude_polygon(rr(BW, BD, 10), 40))
-    body = U([body, trimesh.creation.extrude_polygon(rr(BW + 2.0, BD + 2.0, 11, -1.0), 2.0)])      # 底边小裙边
-    # 托槽（后壁后仰）
-    tray = Polygon([(FY0, FLOOR), (BACK_Y, FLOOR), (back_face_y(60), 60), (FY0, 60)])
-    body = D(body, side_prism(tray, -SW / 2, SW / 2))
-    # 前沿：两端高 15，中间低 10（斜坡过渡）；侧壁到 15
-    lo = Polygon([(-SW / 2 + 9, FRONT_LO), (SW / 2 - 9, FRONT_LO), (SW / 2 - 4, FRONT_HI), (SW / 2 + 10, FRONT_HI), (SW / 2 + 10, 40), (-SW / 2 - 10, 40), (-SW / 2 - 10, FRONT_HI), (-SW / 2 + 4, FRONT_HI)])
-    body = D(body, front_prism(lo, -1, FY0 + 0.01))
-    side_cut = Polygon([(-1, FRONT_HI), (BACK_Y - 0.5, FRONT_HI), (back_face_y(TOP) + 0.5, TOP + 1), (-1, TOP + 1)])
-    body = D(body, side_prism(side_cut, -BW, BW))
-    # 充电头横槽（顶部开口，直接放进去）
+    f = np.pad(body_sdf(), 1, constant_values=1.0)
+    v, fc, _, _ = marching_cubes(f, 0.0, spacing=(S, S, S))
+    m = trimesh.Trimesh(v + np.array([xs[0], ys[0], zs[0]]) - S, fc[:, ::-1]); m.merge_vertices()
+    m.update_faces(m.nondegenerate_faces())
+    if not m.is_watertight: trimesh.repair.fill_holes(m)
+    if m.volume < 0: m.invert()
+    print("mc", m.is_watertight, m.is_volume)
+    # 充电头横槽（顶部开口）
     bar = trimesh.creation.cylinder(radius=BAR_R, height=BAR_L, sections=48)
     bar.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); bar.apply_translation([0, BAR_Y, BAR_Z])
     above = trimesh.creation.box([BAR_L, 2 * BAR_R, 20]); above.apply_translation([0, BAR_Y, BAR_Z + 10])
-    body = D(body, U([bar, above]))
-    # 后墙 U 缺口：触点面从这里朝前露出
-    notch = trimesh.creation.box([NOTCH_W, BAR_Y - BACK_Y + 4, 40]); notch.apply_translation([0, (BACK_Y + BAR_Y) / 2 - 1, BAR_Z - 5.0 + 20])
-    body = D(body, notch)
-    # USB-C 插头 + 线：从圆条右端一直通到右边外面
+    notch = trimesh.creation.box([NOTCH_W, BAR_Y - TY1 + 4, 40]); notch.apply_translation([0, (TY1 + BAR_Y) / 2 - 1, BAR_Z - 5.0 + 20])
     plug = trimesh.creation.box([BW, PLUG_W, PLUG_H + 20]); plug.apply_translation([BAR_L / 2 + BW / 2 - 0.5, BAR_Y, BAR_Z - PLUG_H / 2 + (PLUG_H + 20) / 2])
-    body = D(body, plug)
-    for x in (-28, 28):
-        for y in (12, BD - 12):
-            body = D(body, trimesh.creation.cylinder(radius=5.2, height=1.6, sections=48).apply_translation([x, y, 0]))
-    return body
+    m = D(m, U([bar, above, notch, plug]))
+    for x in (-27, 27):
+        for y in (12, BD - 10):
+            m = D(m, trimesh.creation.cylinder(radius=5.2, height=1.6, sections=48).apply_translation([x, y, 0]))
+    M = mf.Manifold(mf.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32))).simplify(float(os.environ.get("TOL", 0.03)))
+    tm = M.to_mesh(); r = trimesh.Trimesh(np.asarray(tm.vert_properties)[:, :3], np.asarray(tm.tri_verts))
+    return r if r.is_volume else m
 def device():
     b = trimesh.creation.box([DEV_W, DEV_T, DEV_H]); b.apply_translation([0, -DEV_T / 2, DEV_H / 2])
-    b.apply_transform(trimesh.transformations.rotation_matrix(-TILT, [1, 0, 0])); b.apply_translation([0, BACK_Y - 1.25, FLOOR + 0.05]); return b
+    b.apply_transform(trimesh.transformations.rotation_matrix(-TILT, [1, 0, 0])); b.apply_translation([0, TY1 - 1.0, FLOOR + 0.05]); return b
 def adapter():
     bar = trimesh.creation.cylinder(radius=4.0, height=31, sections=48); bar.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); bar.apply_translation([0, BAR_Y, BAR_Z])
     face = trimesh.creation.box([18.5, 3, 6.5]); face.apply_translation([0, BAR_Y - 4.0, BAR_Z - 1.5])
@@ -79,6 +85,6 @@ if __name__ == "__main__":
     dv = device(); ad = adapter()
     print(s.is_watertight, s.extents.round(1), "overhang", round(ov, 1), os.path.getsize(p) // 1024, "KB")
     print("dev∩stand", round(I(dv, s).volume, 2), "adapter∩stand", round(I(ad[0], s).volume, 2), "plug∩stand", round(I(ad[1], s).volume, 2))
-    print(f"触点中心高度（离阅读器底边）≈ {BAR_Z - 1.5 - FLOOR:.1f} mm；CG y {dv.center_mass[1]:.1f}")
+    print(f"触点中心离阅读器底边 ≈ {BAR_Z - 1.5 - FLOOR:.1f} mm；CG y {dv.center_mass[1]:.1f}")
     sp = "/tmp/claude-0/s/864081222298/scratchpad/"
     dv.export(sp + "x4dev.stl"); ad[0].export(sp + "x4ad.stl"); ad[1].export(sp + "x4plug.stl")
