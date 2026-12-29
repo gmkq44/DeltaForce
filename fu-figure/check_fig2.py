@@ -1,10 +1,9 @@
 import pickle, numpy as np, trimesh, sys
 sys.path.insert(0, '.')
-from make_fu_figure import HR, CLR, THIGH_L, SHIN_L
 P = pickle.load(open("/tmp/claude-0/s/864081222298/scratchpad/fig2_parts.pkl", "rb"))
 I = lambda a, b: trimesh.boolean.intersection([a, b], engine="manifold")
 body, thigh, shin, ft = P["body"], P["thigh"], P["shin"], P["foot"]
-HIPS, AZ, DEPTH = P["HIPS"], P["AZ"], P["DEPTH"]
+HIPS, AZ, DEPTH = P["HIPS"], P["AZ"], P["DEPTH"]; HR, CLR, THIGH_L, SHIN_L = P["HR"], P["CLR"], P["THIGH_L"], P["SHIN_L"]
 Rx = lambda a, c: trimesh.transformations.rotation_matrix(np.radians(a), [1, 0, 0], c)
 BASE = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])   # 大腿局部 → 世界（水平向前）
 def pose(hx, a_hip=0, a_knee=90, a_ank=0):
