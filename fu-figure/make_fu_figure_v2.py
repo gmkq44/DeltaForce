@@ -22,7 +22,12 @@ cx = cand[0].centroid.x; w = cand[0].bounds[2] - cand[0].bounds[0]
 g = unary_union([g, box(cx - w / 2, 0, cx + w / 2, 12)])
 g = g.intersection(box(-10, CUT, 200, 200)); g = affinity.translate(g, 0, -CUT)
 W, H = g.bounds[2], g.bounds[3]
-sl = g.intersection(box(0, 5, W * 0.4, 7)); HIPS = [max(getattr(sl, "geoms", [sl]), key=lambda p: p.area).centroid.x, cx]
+HD = float(os.environ.get("HD", 14.3))
+HIPS = [W / 2 - HD, W / 2 + HD]            # 两条腿对称在字的正中间两边
+for hx in HIPS:                            # 胯关节底下要实心（补一点点）
+    pad = box(hx - TONG / 2 - 0.4, 0, hx + TONG / 2 + 0.4, 2 * HR + 0.4)
+    print("胯", round(hx, 1), "补料面积", round(pad.difference(g).area, 1), "mm²")
+    g = unary_union([g, pad])
 print("字 宽", round(W, 1), "高", round(H, 1), "部件", len(getattr(g, "geoms", [g])), "胯位置", np.round(HIPS, 1), "田中竖宽", round(w, 1))
 # 手臂（在字的平面里，从字两边伸到桌面）
 LH, RH = -8.5, W + 8.5            # 手掌中心 x
