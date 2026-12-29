@@ -76,10 +76,13 @@ def simp(m, tol):
 body = simp(body, float(os.environ.get("TB", 0.15)))
 thigh = segment(THIGH_L); shin = segment(SHIN_L); ft = foot()
 plate = []
-for k, m in enumerate([thigh, shin, ft]):
-    for j in range(2):
-        q = m.copy(); q.apply_translation([(k * 2 + j) * 12.0, 0, 0]); plate.append(q)
+xpos = 0.0
+for m in [thigh, thigh, shin, shin, ft, ft]:          # 每个零件之间留 3 mm 空隙（v4 的两个脚贴在一起了）
+    w = m.extents[0]; q = m.copy(); q.apply_translation([xpos - m.bounds[0][0], 0, 0]); plate.append(q)
+    xpos += w + 3.0
 legs = simp(U(plate), 0.05)
+print("腿零件分开的块数", len(legs.split(only_watertight=False)), "（应该是 6）；零件之间最小空隙",
+      round(min(plate[i + 1].bounds[0][0] - plate[i].bounds[1][0] for i in range(5)), 2), "mm")
 for nm, m in (("body", body), ("legs", legs)):
     p = os.path.join(HERE, f"fu_figure_{nm}_v{VER}.stl"); m.export(p)
     print(nm, "watertight", m.is_watertight, "尺寸", m.extents.round(1), os.path.getsize(p) // 1024, "KB")
