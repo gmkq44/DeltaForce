@@ -1,11 +1,11 @@
 {
-  "date": "2027-01-01",
-  "updatedAt": "2027-01-01T05:44:44+08:00",
+  "date": "2027-01-02",
+  "updatedAt": "2027-01-02T06:00:11+08:00",
   "source": "kkrb",
   "maps": [
     {
       "mapName": "零号大坝",
-      "code": "7190",
+      "code": "8190",
       "desc": "在主变电站与游客中心之间，有隐藏的地下入口。 从上图位置下去，进入管道后趴下匍匐即可看到隐藏密码门， 输入零号大坝的今日密码即可打开。",
       "images": [
         "https://img.71acg.net/sykb~bbs/pc/1740704856747494",
@@ -13,18 +13,18 @@
         "https://img.71acg.net/sykb~bbs/pc/1740731365039849"
       ],
       "id": "zero_dam",
-      "yesterdayCode": "7586"
+      "yesterdayCode": "7190"
     },
     {
       "mapName": "长弓溪谷",
-      "code": "7752",
+      "code": "8752",
       "desc": "在地图右下角荒废村庄下面，同时也是右侧丢包撤离点附近，具体位置如下图 · 有一个明显的地下阶梯，进去就是： 从上图位置下去，即可看到隐藏密码门，输入长弓溪谷的今日密码即可打开。",
       "images": [
         "https://img.71acg.net/sykb~bbs/pc/1740731429260819",
         "https://img.71acg.net/sykb~bbs/pc/1740704856871935"
       ],
       "id": "longbow_creek",
-      "yesterdayCode": "6530"
+      "yesterdayCode": "7752"
     },
     {
       "mapName": "巴克什",
@@ -35,7 +35,7 @@
         "https://img.71acg.net/sykb~bbs/pc/1740704856746247"
       ],
       "id": "bakhesh",
-      "yesterdayCode": "7670"
+      "yesterdayCode": "0141"
     },
     {
       "mapName": "航天基地",
@@ -46,7 +46,7 @@
         "https://img.71acg.net/sykb~bbs/pc/1740725350295327"
       ],
       "id": "space_base",
-      "yesterdayCode": "8583"
+      "yesterdayCode": "2678"
     },
     {
       "mapName": "潮汐监狱",
@@ -56,7 +56,7 @@
         "https://img.71acg.net/sykb~bbs/pc/1751616654364471"
       ],
       "id": "tide_prison",
-      "yesterdayCode": "3445"
+      "yesterdayCode": "0758"
     },
     {
       "mapName": "AZ3核电站",
@@ -67,7 +67,7 @@
         "https://img.71acg.net/sykb~bbs/pc/1782972916830854"
       ],
       "id": "az3_nuclear",
-      "yesterdayCode": "4345"
+      "yesterdayCode": "6205"
     }
   ]
 }
