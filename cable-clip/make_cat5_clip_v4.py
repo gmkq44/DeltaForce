@@ -25,7 +25,7 @@ body = unary_union([plate, arms, box(-OW/2, PT - 1, OW/2, PT + 1)])
 chan = unary_union([Point(0, cy).buffer(CH/2, 64), box(-CH/2, PT, CH/2, cy)])      # 平底 U 形槽
 slot = box(-OPEN/2, cy, OPEN/2, top + 1)
 lead = Polygon([(-OPEN/2, top - 1.2), (OPEN/2, top - 1.2), (OPEN/2 + 1.3, top + 0.01), (-OPEN/2 - 1.3, top + 0.01)])  # 导入斜口
-prof = body.difference(unary_union([chan, slot, lead])).buffer(0.2).buffer(-0.2)
+prof = body.difference(unary_union([chan, slot, lead])).buffer(0.2).buffer(-0.2).simplify(0.015)   # 减点数，文件小
 assert prof.geom_type == "Polygon", prof.geom_type
 m = trimesh.creation.extrude_polygon(prof, L)
 # M3 沉头孔（沿 y 穿底板，在 z 中间）
